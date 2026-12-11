@@ -22,6 +22,19 @@ const kClassicThemeData = FlexSchemeData(
   dark: kClassicTheme,
 );
 
+const kIridescentLight = FlexSchemeColor(
+  primary: Color(0xFF592779),
+  secondary: Color(0xFF254B36),
+  tertiary: Color(0xFF317B86),
+);
+const kIridescentDark = FlexSchemeColor(
+  primary: Color(0xFFC9A4F0),
+  secondary: Color(0xFF64D0D0),
+  tertiary: Color(0xFFB4D76B),
+);
+
+bool _isIridescent(String name) => name.isEmpty || name == 'Iridescent';
+
 const EdgeInsets settingsCardMargin = .all(8);
 const EdgeInsets settingsCardPadding = .all(16);
 const EdgeInsets settingsCardTitlePadding = .only(left: 12, top: 8, right: 12);
@@ -34,7 +47,7 @@ ThemeData getThemeData(
   bool highContrast = false,
 ]) {
   final color = getFlexThemeColor(name, dark);
-  final override = overridden != null && name.isEmpty;
+  final override = overridden != null && name == 'System colors';
   ThemeData theme;
   if (dark) {
     theme = FlexThemeData.dark(
@@ -59,7 +72,16 @@ ThemeData getThemeData(
       fontFamilyFallback: ['Noto Sans Arabic', 'Roboto'],
     );
   }
+  final brandSurface = dark ? const Color(0xFF14101C) : const Color(0xFFF0EBE4);
+  final brandBackground = dark ? const Color(0xFF0D0A13) : const Color(0xFFF7F3ED);
+  final useBrandSurfaces = _isIridescent(name) && !highContrast;
   return theme.copyWith(
+    scaffoldBackgroundColor: useBrandSurfaces
+        ? brandBackground
+        : theme.scaffoldBackgroundColor,
+    colorScheme: useBrandSurfaces
+        ? theme.colorScheme.copyWith(surface: brandSurface)
+        : theme.colorScheme,
     tabBarTheme: const TabBarThemeData(tabAlignment: TabAlignment.center),
     dropdownMenuTheme: DropdownMenuThemeData(
       inputDecorationTheme: defaultDropdownInputDecorationTheme(),
@@ -76,6 +98,9 @@ InputDecorationTheme defaultDropdownInputDecorationTheme() {
 }
 
 FlexSchemeColor getFlexThemeColor(String name, bool dark) {
+  if (_isIridescent(name) || name == 'System colors') {
+    return dark ? kIridescentDark : kIridescentLight;
+  }
   final color = FlexColor.schemesList.firstWhere(
     (scheme) => scheme.name == name,
     orElse: () => kClassicThemeData,
@@ -85,5 +110,5 @@ FlexSchemeColor getFlexThemeColor(String name, bool dark) {
 }
 
 List<String> getThemes() {
-  return ['Classic', ...FlexColor.schemesList.map((e) => e.name)];
+  return ['System colors', 'Classic', ...FlexColor.schemesList.map((e) => e.name)];
 }

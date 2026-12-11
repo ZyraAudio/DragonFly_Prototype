@@ -47,8 +47,7 @@ final _personalizationSettingsPage = SettingsLeapPage<ButterflySettings>(
             SettingsLeapOption(
               id: 'system',
               value: '',
-              displayName: (context) =>
-                  AppLocalizations.of(context).systemTheme,
+              displayName: (context) => 'Iridescent',
               leadingBuilder: (context) =>
                   ThemeBox(theme: getThemeData('', false)),
             ),

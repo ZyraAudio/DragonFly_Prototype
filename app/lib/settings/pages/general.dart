@@ -52,7 +52,7 @@ final _generalSettingsPage = SettingsLeapPage<ButterflySettings>(
           displayName: (context) => AppLocalizations.of(context).sourceCode,
           icon: PhosphorIconsLight.code,
           onTap: (context) =>
-              _openUrl(Uri.https('go.linwood.dev', 'butterfly/source')),
+              _openUrl(Uri.https('github.com', 'ZyraAudio/DragonFly_Prototype/tree/dragonfly-prototype')),
         ),
         SettingsLeapActionSetting(
           displayName: (context) => AppLocalizations.of(context).changelog,

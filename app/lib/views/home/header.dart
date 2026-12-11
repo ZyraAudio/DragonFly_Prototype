@@ -162,7 +162,7 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
       mainAxisSize: .min,
       spacing: 16,
       children: [
-        Image.asset(logoAsset, width: 64),
+        Image.asset(logoAsset, width: 88, height: 72, fit: BoxFit.contain),
         Expanded(
           child: Column(
             mainAxisAlignment: .center,
@@ -170,13 +170,13 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
             mainAxisSize: .min,
             children: [
               Text(
-                AppLocalizations.of(context).welcome(applicationVersionName),
+                applicationName,
                 style: TextTheme.of(context).titleLarge
                     ?.copyWith(color: colorScheme.onSecondary),
                 overflow: .clip,
               ),
               Text(
-                AppLocalizations.of(context).welcomeContent,
+                'Unofficial prototype V0.2 - Based on Linwood Butterfly',
                 style: TextTheme.of(context).bodySmall
                     ?.copyWith(color: colorScheme.onSecondary),
               ),

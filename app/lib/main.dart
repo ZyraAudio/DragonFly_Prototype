@@ -458,11 +458,11 @@ class _WindowCloseGuardState extends State<_WindowCloseGuard> {
 const flavor = appFlavor ?? String.fromEnvironment('flavor');
 const isNightly =
     flavor == 'nightly' || flavor == 'dev' || flavor == 'development';
-const shortApplicationName = isNightly ? 'Butterfly Nightly' : 'Butterfly';
-const applicationName = 'Linwood $shortApplicationName';
-const logoAsset = isNightly ? 'images/nightly.png' : 'images/logo.png';
+const shortApplicationName = 'Iridescent';
+const applicationName = 'Iridescent';
+const logoAsset = 'images/iridescent/logo.png';
 
-const applicationVersionName = 'Dreamy Duskywing';
+const applicationVersionName = 'Prototype V0.2';
 const applicationMinorVersion = '2.6';
 
 Future<String> getCurrentVersion() async {

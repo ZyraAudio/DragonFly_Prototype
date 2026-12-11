@@ -20,26 +20,26 @@
     <meta content="IE=Edge" http-equiv="X-UA-Compatible" />
     <meta
       name="description"
-      content="Powerful, minimalistic, cross-platform, opensource note-taking app"
+      content="Iridescent - an unofficial open-source infinite canvas prototype based on Linwood Butterfly"
     />
 
     <!-- iOS meta tags & icons -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <meta name="apple-mobile-web-app-title" content="Butterfly" />
+    <meta name="apple-mobile-web-app-title" content="Iridescent" />
     <link
       rel="apple-touch-icon"
-      href="android/android-launchericon-192-192.png"
+      href="branding/icon-180.png"
     />
 
     <!-- Favicon -->
     <link
-      href="windows11/Square44x44Logo.targetsize-16.png"
+      href="branding/icon-32.png"
       rel="icon"
       type="image/png"
     />
 
-    <title>Linwood Butterfly</title>
+    <title>Iridescent</title>
     <link rel="manifest" href="manifest.json" />
     <style id="splash-screen-style">
       .flutter-loader {
@@ -56,7 +56,7 @@
         opacity: 1;
         /* animation type and duration */
         transition: opacity 0.25s;
-        background-color: #fafafa;
+        background-color: #000000;
         -moz-osx-font-smoothing: grayscale;
         -webkit-font-smoothing: antialiased;
       }
@@ -119,8 +119,40 @@
 
       @media (prefers-color-scheme: dark) {
         #splash {
-          background-color: #353535;
+          background-color: #000000;
         }
+      }
+      .iridescent-lockup {
+        --iridescent-glow: 0px;
+        position: absolute;
+        inset: 0;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 5vh 5vw;
+        gap: 1vh;
+        background: #000;
+      }
+      .iridescent-emblem {
+        display: block;
+        width: min(76vw, 660px);
+        max-height: 55vh;
+        object-fit: contain;
+        filter: drop-shadow(0 0 var(--iridescent-glow) #713bb5);
+      }
+      .iridescent-wordmark {
+        display: block;
+        width: min(76vw, 620px);
+        max-height: 22vh;
+        object-fit: contain;
+      }
+      .iridescent-lockup p {
+        margin: 0;
+        color: #bbb3c4;
+        font: 12px system-ui, sans-serif;
+        text-align: center;
       }
     </style>
     <script id="splash-screen-script">
@@ -136,32 +168,11 @@
   </head>
   <body>
     <div id="splash">
-      <picture>
-        <source
-          srcset="
-            splash/img/light-1x.png 1x,
-            splash/img/light-2x.png 2x,
-            splash/img/light-3x.png 3x,
-            splash/img/light-4x.png 4x
-          "
-          media="(prefers-color-scheme: light)"
-        />
-        <source
-          srcset="
-            splash/img/dark-1x.png 1x,
-            splash/img/dark-2x.png 2x,
-            splash/img/dark-3x.png 3x,
-            splash/img/dark-4x.png 4x
-          "
-          media="(prefers-color-scheme: dark)"
-        />
-        <img
-          class="center"
-          aria-hidden="true"
-          src="splash/img/light-1x.png"
-          alt=""
-        />
-      </picture>
+      <div class="iridescent-lockup">
+        <img class="iridescent-emblem" src="branding/dragonfly-high.webp" alt="" />
+        <img class="iridescent-wordmark" src="branding/wordmark.webp" alt="Iridescent" />
+        <p>Unofficial prototype V0.2 &middot; Based on Linwood Butterfly</p>
+      </div>
     </div>
     <script>
       // Prevent default browser behaviors
