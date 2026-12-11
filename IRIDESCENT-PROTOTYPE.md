@@ -1,4 +1,4 @@
-# DragonFly V0.3.4 (unofficial prototype)
+# DragonFly V0.3.5 (unofficial prototype)
 
 A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affiliated with Iridescent Counseling. For evaluation with fictional notes only.
 
@@ -46,6 +46,12 @@ A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affi
 - Main tools and navigator buttons use compact grids at corners and vertical strips on side edges. Pen/color options use a responsive swatch grid at corners and a vertical list on the sides. Advanced text, component and presentation controls retain their scrollable original content within a bounded panel; further native reflow is pending.
 - Panels sharing a dock stack. Existing note format, drawing tools, storage and licenses are unchanged. Direct freeform dragging is not included.
 - Regression tests cover independent persisted positions, the eight-option local menu, and non-overlapping dock positions with canvas hit testing. Actual Flutter and device checks remain necessary.
+
+### V0.3.5 - Adaptive advanced options
+
+- Text and Markdown controls wrap into bounded, vertically scrollable groups at side and corner docks; font selectors and grouped toggles adapt to the available width.
+- Component previews stack vertically on side docks and wrap at corners. Presentation controls wrap while the timeline retains its horizontal interaction.
+- Horizontal layouts and existing tool actions are preserved. Full widget and device checks are pending.
 
 ## Remaining roadmap toward V0.99 beta
 

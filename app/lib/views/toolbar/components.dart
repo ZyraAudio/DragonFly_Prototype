@@ -9,7 +9,7 @@ import 'package:material_leap/material_leap.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class ComponentsToolbarView extends StatefulWidget
-    implements PreferredSizeWidget {
+    implements PreferredSizeWidget, SideDockableOptions {
   final NamedItem<ButterflyComponent>? component;
   final ValueChanged<NamedItem<ButterflyComponent>?> onChanged;
 
@@ -77,6 +77,77 @@ class _ComponentsToolbarViewState extends State<ComponentsToolbarView> {
         final value = widget.component;
         if (allComponents.isEmpty) {
           return Center(child: Text(AppLocalizations.of(context).noElements));
+        }
+        if (AdaptiveOptionsGroup.isCompact(context)) {
+          final dock = OptionsToolbarDock.of(context)!;
+          return Scrollbar(
+            controller: _scrollController,
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    MenuAnchor(
+                      builder: defaultMenuButton(
+                        tooltip: AppLocalizations.of(context).pack,
+                      ),
+                      menuChildren: packs.entries
+                          .map(
+                            (e) => RadioMenuButton(
+                              value: e.key,
+                              groupValue: pack,
+                              onChanged: (value) =>
+                                  setState(() => currentPack = value ?? e.key),
+                              child: Text(e.value),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    if (value != null &&
+                        !components.map((e) => e.toNamed()).contains(value))
+                      SizedBox.square(
+                        dimension: 72,
+                        child: _ComponentsButton(
+                          onChanged: () {},
+                          value: value.item,
+                          name: value.name,
+                        ),
+                      ),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.center,
+                      children:
+                          [
+                                for (final current in components)
+                                  SizedBox.square(
+                                    dimension: 72,
+                                    child: _ComponentsButton(
+                                      value: current.item,
+                                      name: current.key,
+                                      selected: value == current.toNamed(),
+                                      onChanged: () =>
+                                          widget.onChanged(current.toNamed()),
+                                    ),
+                                  ),
+                              ]
+                              .map(
+                                (button) => dock.isCorner
+                                    ? button
+                                    : SizedBox(
+                                        width: double.infinity,
+                                        child: Center(child: button),
+                                      ),
+                              )
+                              .toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
         }
         return Row(
           mainAxisAlignment: .spaceBetween,

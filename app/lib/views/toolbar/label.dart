@@ -18,7 +18,8 @@ import '../../models/label.dart';
 import '../../widgets/font_style_field.dart';
 import 'view.dart';
 
-class LabelToolbarView extends StatefulWidget implements PreferredSizeWidget {
+class LabelToolbarView extends StatefulWidget
+    implements PreferredSizeWidget, SideDockableOptions {
   final LabelContext value;
   final ValueChanged<LabelContext> onChanged;
 
@@ -55,7 +56,7 @@ class _LabelToolbarViewState extends State<LabelToolbarView> {
   void didUpdateWidget(covariant LabelToolbarView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value) {
-      _scrollController.jumpTo(0);
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
       setState(() {});
     }
   }
@@ -220,25 +221,26 @@ class _LabelToolbarViewState extends State<LabelToolbarView> {
       );
     }
 
+    final compact = AdaptiveOptionsGroup.isCompact(context);
     return LayoutBuilder(
       builder: (context, constraints) => Scrollbar(
         controller: _scrollController,
         child: SingleChildScrollView(
           controller: _scrollController,
-          scrollDirection: .horizontal,
+          scrollDirection: compact ? Axis.vertical : Axis.horizontal,
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minWidth: constraints.maxWidth,
-              minHeight: constraints.maxHeight,
+              minHeight: compact ? 0 : constraints.maxHeight,
             ),
-            child: Row(
+            child: AdaptiveOptionsGroup(
               mainAxisAlignment: .spaceEvenly,
               crossAxisAlignment: .center,
               textDirection: .ltr,
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                  child: Row(
+                  child: AdaptiveOptionsGroup(
                     children: [
                       IconButton(
                         icon: const PhosphorIcon(PhosphorIconsLight.package),
@@ -545,7 +547,7 @@ class _LabelToolbarViewState extends State<LabelToolbarView> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4.0),
                   child: switch (value) {
-                    TextContext value => Row(
+                    TextContext value => AdaptiveOptionsGroup(
                       children: [
                         /*ToggleButtons(
                           isSelected: text.VerticalAlignment.values
@@ -578,6 +580,9 @@ class _LabelToolbarViewState extends State<LabelToolbarView> {
                         Directionality(
                           textDirection: .ltr,
                           child: ToggleButtons(
+                            direction: compact
+                                ? Axis.vertical
+                                : Axis.horizontal,
                             isSelected: text.HorizontalAlignment.values
                                 .map((e) => e == paragraph.alignment)
                                 .toList(),
@@ -626,7 +631,7 @@ class _LabelToolbarViewState extends State<LabelToolbarView> {
                                 (styleSheet ?? const text.TextStyleSheet())
                                     .copyWith(fontFamilyFallback: fallback),
                               ),
-                          compact: true,
+                          compact: !compact,
                         ),
                         const SizedBox(width: 8),
                         SizedBox(
@@ -694,6 +699,9 @@ class _LabelToolbarViewState extends State<LabelToolbarView> {
                         Directionality(
                           textDirection: .ltr,
                           child: ToggleButtons(
+                            direction: compact
+                                ? Axis.vertical
+                                : Axis.horizontal,
                             isSelected: [
                               property.getFontWeight(paragraph) !=
                                   text.kFontWeightNormal,
@@ -798,9 +806,10 @@ class _LabelToolbarViewState extends State<LabelToolbarView> {
                         ),
                       ],
                     ),
-                    MarkdownContext value => Row(
+                    MarkdownContext value => AdaptiveOptionsGroup(
                       children: [
                         ToggleButtons(
+                          direction: compact ? Axis.vertical : Axis.horizontal,
                           isSelected: markdownParagraphTools
                               .map((e) => linePrefix.startsWith('${e.$3} '))
                               .toList(),
@@ -848,6 +857,7 @@ class _LabelToolbarViewState extends State<LabelToolbarView> {
                         ),
                         const SizedBox(width: 16),
                         ToggleButtons(
+                          direction: compact ? Axis.vertical : Axis.horizontal,
                           isSelected: markdownSpanTools
                               .map((e) => false)
                               .toList(),

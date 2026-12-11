@@ -20,7 +20,7 @@ import '../../../handlers/handler.dart';
 import 'timeline.dart';
 
 class PresentationToolbarView extends StatefulWidget
-    implements PreferredSizeWidget {
+    implements PreferredSizeWidget, SideDockableOptions {
   final ValueChanged<int>? onFrameChanged;
   final ValueChanged<String?>? onAnimationChanged;
   final int frame;
@@ -357,6 +357,7 @@ class _PresentationToolbarViewState extends State<PresentationToolbarView> {
     final slideFrames = _slideFrames;
     final slideIndex = slideFrames.indexOf(_frame);
     final currentIsSlide = slideIndex >= 0;
+    final compact = AdaptiveOptionsGroup.isCompact(context);
 
     return BlocBuilder<TransformCubit, CameraTransform>(
       builder: (context, transform) => Padding(
@@ -366,14 +367,14 @@ class _PresentationToolbarViewState extends State<PresentationToolbarView> {
             controller: _scrollController,
             child: SingleChildScrollView(
               controller: _scrollController,
-              scrollDirection: .horizontal,
+              scrollDirection: compact ? Axis.vertical : Axis.horizontal,
               child: ConstrainedBox(
                 constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                child: Row(
+                child: AdaptiveOptionsGroup(
                   mainAxisSize: .min,
                   mainAxisAlignment: .spaceAround,
                   children: [
-                    Row(
+                    AdaptiveOptionsGroup(
                       mainAxisSize: .min,
                       children: [
                         DropdownMenu<String>(
@@ -628,7 +629,7 @@ class _PresentationToolbarViewState extends State<PresentationToolbarView> {
                       ],
                     ),
                     if (_animation != null)
-                      Row(
+                      AdaptiveOptionsGroup(
                         mainAxisSize: .min,
                         children: [
                           MenuAnchor(
@@ -876,7 +877,9 @@ class _PresentationToolbarViewState extends State<PresentationToolbarView> {
                           ),
                           const SizedBox(width: 8),
                           SizedBox(
-                            width: max(150, constraints.maxWidth * 0.4),
+                            width: compact
+                                ? constraints.maxWidth
+                                : max(150, constraints.maxWidth * 0.4),
                             child: PresentationTimelineView(
                               animationKeys: _animation!.keys.keys.toList(),
                               slideFrames: slideFrames,

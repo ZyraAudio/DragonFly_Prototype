@@ -23,6 +23,55 @@ class OptionsToolbarDock extends InheritedWidget {
       position != oldWidget.position;
 }
 
+/// Uses the existing horizontal arrangement on the top and bottom, and
+/// wraps related controls when the options toolbar occupies a side or corner.
+class AdaptiveOptionsGroup extends StatelessWidget {
+  final List<Widget> children;
+  final MainAxisSize mainAxisSize;
+  final MainAxisAlignment mainAxisAlignment;
+  final CrossAxisAlignment crossAxisAlignment;
+  final TextDirection? textDirection;
+
+  const AdaptiveOptionsGroup({
+    super.key,
+    required this.children,
+    this.mainAxisSize = MainAxisSize.min,
+    this.mainAxisAlignment = MainAxisAlignment.start,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
+    this.textDirection,
+  });
+
+  static bool isCompact(BuildContext context) {
+    final dock = OptionsToolbarDock.of(context);
+    return dock != null && (dock.isCorner || dock.toolbarAxis == Axis.vertical);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isCompact(context)) {
+      return Row(
+        mainAxisSize: mainAxisSize,
+        mainAxisAlignment: mainAxisAlignment,
+        crossAxisAlignment: crossAxisAlignment,
+        textDirection: textDirection,
+        children: children,
+      );
+    }
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      textDirection: textDirection,
+      children: children.where((child) {
+        return child is! SizedBox ||
+            child.child != null ||
+            child.height != null;
+      }).toList(),
+    );
+  }
+}
+
 const kToolbarSmall = Size.fromHeight(48.0);
 const kToolbarLarge = Size.fromHeight(75.0);
 
