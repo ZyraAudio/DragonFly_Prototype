@@ -2,12 +2,13 @@ import 'package:butterfly/bloc/document_bloc.dart';
 import 'package:butterfly/cubits/editor_controller.dart';
 import 'package:butterfly/src/generated/i18n/app_localizations.dart';
 import 'package:butterfly/views/toolbar/color.dart';
+import 'package:butterfly/views/toolbar/view.dart';
 import 'package:butterfly_api/butterfly_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class PolygonToolbarView extends StatelessWidget
-    implements PreferredSizeWidget {
+    implements PreferredSizeWidget, SideDockableOptions {
   final PolygonTool tool;
   final ValueChanged<PolygonTool> onToolChanged;
   final bool hasPoints;

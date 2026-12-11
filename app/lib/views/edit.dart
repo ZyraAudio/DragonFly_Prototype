@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:butterfly/bloc/document_bloc.dart';
 import 'package:butterfly/cubits/editor_controller.dart';
 import 'package:butterfly/dialogs/import/add.dart';
@@ -5,6 +7,7 @@ import 'package:butterfly_api/butterfly_api.dart';
 import 'package:butterfly/services/import.dart';
 import 'package:butterfly/visualizer/tool.dart';
 import 'package:butterfly/widgets/option_button.dart';
+import 'package:butterfly/widgets/editor_layout_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,6 +24,7 @@ class EditToolbar extends StatefulWidget {
   final bool? centered;
   final Axis direction;
   final bool edgeAttached;
+  final bool forceDockDirection;
 
   const EditToolbar({
     super.key,
@@ -28,6 +32,7 @@ class EditToolbar extends StatefulWidget {
     this.centered,
     this.direction = .horizontal,
     this.edgeAttached = false,
+    this.forceDockDirection = false,
   });
 
   @override
@@ -64,7 +69,9 @@ class _EditToolbarState extends State<EditToolbar> {
     return false;
   }
 
-  Axis get direction => widget.isMobile ? Axis.horizontal : widget.direction;
+  Axis get direction => widget.isMobile && !widget.forceDockDirection
+      ? Axis.horizontal
+      : widget.direction;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +82,9 @@ class _EditToolbarState extends State<EditToolbar> {
             previous.inputConfiguration != current.inputConfiguration ||
             previous.toolbarSize != current.toolbarSize ||
             previous.toolbarRows != current.toolbarRows ||
-            previous.toolbarPosition != current.toolbarPosition,
+            previous.toolbarPosition != current.toolbarPosition ||
+            previous.editorDockOverride(EditorLayoutPanel.tools) !=
+                current.editorDockOverride(EditorLayoutPanel.tools),
         builder: (context, settings) {
           final shortcuts = settings.inputConfiguration.getShortcuts();
           final size = settings.toolbarSize.size;
@@ -134,7 +143,18 @@ class _EditToolbarState extends State<EditToolbar> {
     Set<InputMapping> shortcuts,
     double size,
   ) {
-    final fullSize = (size + 4) * settings.toolbarRows;
+    final corner =
+        widget.forceDockDirection &&
+        settings
+            .editorDockPosition(
+              EditorLayoutPanel.tools,
+              isMobile: widget.isMobile,
+            )
+            .isCorner;
+    final rows = corner
+        ? math.max(1, math.sqrt(tools.length + 1).ceil())
+        : settings.toolbarRows;
+    final fullSize = (size + 4) * rows;
     final bloc = context.read<DocumentBloc>();
     final cubit = context.read<EditorController>();
     final isMobile = widget.isMobile;
@@ -161,6 +181,14 @@ class _EditToolbarState extends State<EditToolbar> {
           scrollDirection: direction,
           shrinkWrap: true,
           slivers: [
+            SliverToBoxAdapter(
+              child: Center(
+                child: EditorLayoutMenu(
+                  panel: EditorLayoutPanel.tools,
+                  isMobile: isMobile,
+                ),
+              ),
+            ),
             if (saveState.embedding?.editable ?? true) ...[
               if (temp != null && tempData != null) ...[
                 SliverToBoxAdapter(
@@ -197,7 +225,7 @@ class _EditToolbarState extends State<EditToolbar> {
               ],
               SliverReorderableGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: settings.toolbarRows,
+                  crossAxisCount: rows,
                   childAspectRatio: 1,
                 ),
                 //itemDragEnable: (index) => index != tools.length,
@@ -353,6 +381,23 @@ class _EditToolbarState extends State<EditToolbar> {
                                     ? PhosphorIcon(
                                         tool.isAction()
                                             ? PhosphorIconsLight.playCircle
+                                            : widget.forceDockDirection
+                                            ? switch (settings
+                                                  .editorDockPosition(
+                                                    EditorLayoutPanel.tools,
+                                                    isMobile: isMobile,
+                                                  )) {
+                                                .left =>
+                                                  PhosphorIconsLight.caretRight,
+                                                .right =>
+                                                  PhosphorIconsLight.caretLeft,
+                                                .bottom ||
+                                                .bottomLeft ||
+                                                .bottomRight =>
+                                                  PhosphorIconsLight.caretUp,
+                                                _ =>
+                                                  PhosphorIconsLight.caretDown,
+                                              }
                                             : isMobile
                                             ? PhosphorIconsLight.caretUp
                                             : switch (settings

@@ -1,4 +1,4 @@
-# DragonFly V0.3.3 (unofficial prototype)
+# DragonFly V0.3.4 (unofficial prototype)
 
 A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affiliated with Iridescent Counseling. For evaluation with fictional notes only.
 
@@ -35,4 +35,23 @@ A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affi
 - The regular palette is visibly crossed out during the override; switching Skateland off restores the normal selection.
 - The neon renderer uses saturated colors, layered wide halos and bright tube edges. Normal accents are unchanged; the existing slider controls both modes, with zero disabling glow and high contrast suppressing decorative effects. No flashing or pulsing.
 - Legacy selected neon palettes migrate to the override with Tranquility as the regular fallback.
-- Independent toolbar placement remains a later V0.3 milestone.
+- Independent toolbar placement continues in V0.3.4.
+
+### V0.3.4 - Direct panel layout menus
+
+- Each of the five editor panels has a local menu with eight independent dock positions, plus a restore-original-placement choice. The original placement remains unchanged until the first docking override. Docking preferences are stored locally. Main toolbar size and rows, zoom control layout, and property width are available locally. Existing View settings remain available; changing a legacy position clears that panel's override.
+
+- User-facing settings hints use DragonFly branding; upstream attribution and compatibility identifiers are unchanged. Fix two neon-renderer lint warnings.
+
+- Main tools and navigator buttons use compact grids at corners and vertical strips on side edges. Pen/color options use a responsive swatch grid at corners and a vertical list on the sides. Advanced text, component and presentation controls retain their scrollable original content within a bounded panel; further native reflow is pending.
+- Panels sharing a dock stack. Existing note format, drawing tools, storage and licenses are unchanged. Direct freeform dragging is not included.
+- Regression tests cover independent persisted positions, the eight-option local menu, and non-overlapping dock positions with canvas hit testing. Actual Flutter and device checks remain necessary.
+
+## Remaining roadmap toward V0.99 beta
+
+- Finish V0.3: configurable hold-to-use temporary tool, DragonFly-specific tool/button icon set, and additional adaptive layout refinements. Preserve toolbar reordering and existing drawing behavior.
+- V0.4: optional non-clinical journaling, reflection and thought-organization templates. No practice-specific clinical requirements or approval have been supplied.
+- V0.5 and subsequent stabilization: mouse, touch, stylus/Apple Pencil, Windows, Android, Apple and browser/PWA testing; storage, offline behavior, updates and export checks. Review upstream updates separately rather than merging automatically.
+- V0.6 through V0.99: evidence-driven stabilization iterations. Do not mark hardware tests complete without access to the relevant hardware or declare a beta ready merely by changing its version label.
+- V1.0 remains subject to feedback, artwork rights review and explicit practice approval. This publicly hosted prototype is for fictional notes only.
+- Every pushed application revision receives a unique visible version, including corrective builds.

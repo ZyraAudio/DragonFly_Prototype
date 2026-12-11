@@ -192,8 +192,9 @@ class IridescentAccentBorder extends RoundedRectangleBorder {
                 color.withValues(alpha: intensity * opacity),
             ],
           ).createShader(rect);
-        if (blur > 0)
+        if (blur > 0) {
           paint.maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, blur);
+        }
         canvas.drawRRect(neonEdge, paint);
       }
       final core = Paint()
@@ -670,8 +671,9 @@ class _NeonXPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeWidth = width
         ..shader = shader;
-      if (blur > 0)
+      if (blur > 0) {
         paint.maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, blur);
+      }
       canvas.drawPath(path, paint);
     }
     canvas.drawPath(

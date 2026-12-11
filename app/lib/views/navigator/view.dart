@@ -5,6 +5,7 @@ import 'package:butterfly/views/navigator/areas.dart';
 import 'package:butterfly/views/navigator/components.dart';
 import 'package:butterfly/views/navigator/files.dart';
 import 'package:butterfly/views/navigator/waypoints.dart';
+import 'package:butterfly/widgets/editor_layout_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:butterfly/src/generated/i18n/app_localizations.dart';
@@ -52,8 +53,9 @@ enum NavigatorPage {
 
 class NavigatorView extends StatefulWidget {
   final bool floating;
+  final EditorDockPosition? dock;
 
-  const NavigatorView({super.key, this.floating = false});
+  const NavigatorView({super.key, this.floating = false, this.dock});
 
   @override
   State<NavigatorView> createState() => _NavigatorViewState();
@@ -93,7 +95,9 @@ class _NavigatorViewState extends State<NavigatorView>
         .toList();
     return BlocBuilder<SettingsCubit, ButterflySettings>(
       buildWhen: (previous, current) =>
-          previous.navigatorPosition != current.navigatorPosition,
+          previous.navigatorPosition != current.navigatorPosition ||
+          previous.editorDockOverride(EditorLayoutPanel.navigator) !=
+              current.editorDockOverride(EditorLayoutPanel.navigator),
       builder: (context, settings) =>
           BlocBuilder<EditorViewCubit, EditorViewState>(
             buildWhen: (previous, current) =>
@@ -114,6 +118,15 @@ class _NavigatorViewState extends State<NavigatorView>
                 _animationController.forward();
               } else {
                 _animationController.reverse();
+              }
+              if (widget.dock != null) {
+                return _buildDockedNavigator(
+                  context,
+                  pages,
+                  selected,
+                  viewState.navigatorEnabled,
+                  selectPage,
+                );
               }
               return Row(
                 textDirection: settings.navigatorPosition == .left
@@ -166,6 +179,9 @@ class _NavigatorViewState extends State<NavigatorView>
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              const EditorLayoutMenu(
+                                panel: EditorLayoutPanel.navigator,
+                              ),
                               for (var i = 0; i < pages.length; i++)
                                 IconButton(
                                   tooltip: pages[i].getLocalizedName(context),
@@ -185,6 +201,9 @@ class _NavigatorViewState extends State<NavigatorView>
                     )
                   else
                     NavigationRail(
+                      leading: const EditorLayoutMenu(
+                        panel: EditorLayoutPanel.navigator,
+                      ),
                       scrollable: true,
                       minWidth: kNavigationRailWidth,
                       destinations: pages
@@ -207,6 +226,86 @@ class _NavigatorViewState extends State<NavigatorView>
               );
             },
           ),
+    );
+  }
+
+  Widget _buildDockedNavigator(
+    BuildContext context,
+    List<NavigatorPage> pages,
+    int selected,
+    bool enabled,
+    ValueChanged<int> selectPage,
+  ) {
+    final dock = widget.dock!;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontal = dock.toolbarAxis == Axis.horizontal;
+        final buttons = <Widget>[
+          const EditorLayoutMenu(panel: EditorLayoutPanel.navigator),
+          for (var i = 0; i < pages.length; i++)
+            IconButton(
+              tooltip: pages[i].getLocalizedName(context),
+              isSelected: enabled && selected == i,
+              icon: PhosphorIcon(pages[i].icon()),
+              selectedIcon: PhosphorIcon(pages[i].icon(filled: true)),
+              onPressed: () => selectPage(i),
+            ),
+        ];
+        final rail = ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: horizontal
+                ? (dock.isCorner ? 152 : 64)
+                : constraints.maxHeight,
+            maxWidth: constraints.maxWidth,
+          ),
+          child: Card(
+            child: SingleChildScrollView(
+              primary: false,
+              scrollDirection: dock.isCorner || !horizontal
+                  ? Axis.vertical
+                  : Axis.horizontal,
+              child: dock.isCorner
+                  ? SizedBox(
+                      width: 144,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        children: buttons,
+                      ),
+                    )
+                  : Flex(
+                      direction: horizontal ? Axis.horizontal : Axis.vertical,
+                      mainAxisSize: MainAxisSize.min,
+                      children: buttons,
+                    ),
+            ),
+          ),
+        );
+        final drawer = Flexible(
+          child: SizedBox(
+            width: kNavigatorDrawerWidth,
+            height: constraints.maxHeight,
+            child: const Card(child: DocumentNavigator(asDialog: false)),
+          ),
+        );
+        if (horizontal) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dock.row != 2) rail,
+              if (enabled && constraints.maxHeight >= 180) drawer,
+              if (dock.row == 2) rail,
+            ],
+          );
+        }
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (dock.column == 0) rail,
+            if (enabled) drawer,
+            if (dock.column != 0) rail,
+          ],
+        );
+      },
     );
   }
 }

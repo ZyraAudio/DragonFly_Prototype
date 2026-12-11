@@ -456,6 +456,52 @@ enum BannerVisibility { always, never, onlyOnUpdates }
 
 enum NavigatorPosition { left, right }
 
+enum EditorLayoutPanel { tools, options, zoom, properties, navigator }
+
+const editorDockPrefix = 'dragonfly.dock.';
+
+enum EditorDockPosition {
+  topLeft,
+  top,
+  topRight,
+  left,
+  right,
+  bottomLeft,
+  bottom,
+  bottomRight;
+
+  int get row => switch (this) {
+    .topLeft || .top || .topRight => 0,
+    .left || .right => 1,
+    _ => 2,
+  };
+
+  int get column => switch (this) {
+    .topLeft || .left || .bottomLeft => 0,
+    .top || .bottom => 1,
+    _ => 2,
+  };
+
+  Axis get toolbarAxis => row == 1 ? Axis.vertical : Axis.horizontal;
+
+  bool get isCorner => row != 1 && column != 1;
+
+  String getLocalizedName(BuildContext context) => switch (this) {
+    .topLeft => AppLocalizations.of(context).topLeft,
+    .top => AppLocalizations.of(context).top,
+    .topRight => AppLocalizations.of(context).topRight,
+    .left => AppLocalizations.of(context).left,
+    .right => AppLocalizations.of(context).right,
+    .bottomLeft => AppLocalizations.of(context).bottomLeft,
+    .bottom => AppLocalizations.of(context).bottom,
+    .bottomRight => AppLocalizations.of(context).bottomRight,
+  };
+
+  ZoomPosition get propertyCorner => row == 2
+      ? (column == 0 ? .bottomLeft : .bottomRight)
+      : (column == 0 ? .topLeft : .topRight);
+}
+
 enum IgnorePressure { never, first, always }
 
 enum ToolbarPosition {
@@ -1078,7 +1124,51 @@ sealed class ButterflySettings with _$ButterflySettings, LeapSettings {
     return connections.map((e) => e.identifier).toList();
   }
 
-  bool get isInline => toolbarPosition == .inline && toolbarRows <= 1;
+  EditorDockPosition? editorDockOverride(EditorLayoutPanel panel) {
+    final prefix = '$editorDockPrefix${panel.name}.';
+    for (final position in EditorDockPosition.values) {
+      if (flags.contains('$prefix${position.name}')) return position;
+    }
+    return null;
+  }
+
+  bool get usesEditorDocking => EditorLayoutPanel.values.any(
+    (panel) => editorDockOverride(panel) != null,
+  );
+
+  EditorDockPosition editorDockPosition(
+    EditorLayoutPanel panel, {
+    bool isMobile = false,
+  }) {
+    final saved = editorDockOverride(panel);
+    if (saved != null) return saved;
+    EditorDockPosition corner(ZoomPosition value) => switch (value) {
+      .topLeft => .topLeft,
+      .topRight => .topRight,
+      .bottomLeft => .bottomLeft,
+      .bottomRight => .bottomRight,
+    };
+    return switch (panel) {
+      .tools =>
+        isMobile
+            ? .bottom
+            : switch (toolbarPosition) {
+                .inline || .top => .top,
+                .bottom => .bottom,
+                .left => .left,
+                .right => .right,
+              },
+      .options => optionsPanelPosition == .top ? .top : .bottom,
+      .zoom => corner(zoomPosition),
+      .properties => corner(propertyPosition),
+      .navigator => navigatorPosition == .left ? .left : .right,
+    };
+  }
+
+  bool get isInline =>
+      toolbarPosition == .inline &&
+      toolbarRows <= 1 &&
+      editorDockOverride(EditorLayoutPanel.tools) == null;
 
   double? getDisplayCalibration(String key) {
     final density = displayCalibrations[key];
@@ -1333,13 +1423,17 @@ class SettingsCubit(SharedPreferences prefs)
   }
 
   Future<void> changeToolbarPosition(ToolbarPosition pos) {
-    emit(state.copyWith(toolbarPosition: pos));
+    emit(
+      state.copyWith(
+        toolbarPosition: pos,
+        flags: _withoutEditorDock(EditorLayoutPanel.tools),
+      ),
+    );
     return save();
   }
 
   Future<void> resetToolbarPosition() {
-    emit(state.copyWith(toolbarPosition: ToolbarPosition.top));
-    return save();
+    return changeToolbarPosition(ToolbarPosition.top);
   }
 
   Future<void> changeToolbarSize(ToolbarSize size) {
@@ -1350,7 +1444,12 @@ class SettingsCubit(SharedPreferences prefs)
   Future<void> resetToolbarSize() => changeToolbarSize(ToolbarSize.normal);
 
   Future<void> changeOptionsPanelPosition(OptionsPanelPosition position) {
-    emit(state.copyWith(optionsPanelPosition: position));
+    emit(
+      state.copyWith(
+        optionsPanelPosition: position,
+        flags: _withoutEditorDock(EditorLayoutPanel.options),
+      ),
+    );
     return save();
   }
 
@@ -1358,7 +1457,12 @@ class SettingsCubit(SharedPreferences prefs)
       changeOptionsPanelPosition(OptionsPanelPosition.top);
 
   Future<void> changeZoomPosition(ZoomPosition position) {
-    emit(state.copyWith(zoomPosition: position));
+    emit(
+      state.copyWith(
+        zoomPosition: position,
+        flags: _withoutEditorDock(EditorLayoutPanel.zoom),
+      ),
+    );
     return save();
   }
 
@@ -1366,7 +1470,12 @@ class SettingsCubit(SharedPreferences prefs)
       changeZoomPosition(ZoomPosition.bottomRight);
 
   Future<void> changePropertyPosition(ZoomPosition position) {
-    emit(state.copyWith(propertyPosition: position));
+    emit(
+      state.copyWith(
+        propertyPosition: position,
+        flags: _withoutEditorDock(EditorLayoutPanel.properties),
+      ),
+    );
     return save();
   }
 
@@ -1976,8 +2085,33 @@ class SettingsCubit(SharedPreferences prefs)
     return save();
   }
 
+  List<String> _withoutEditorDock(EditorLayoutPanel panel) => state.flags
+      .where((flag) => !flag.startsWith('$editorDockPrefix${panel.name}.'))
+      .toList();
+
+  Future<void> changeEditorDock(
+    EditorLayoutPanel panel,
+    EditorDockPosition? position,
+  ) {
+    final prefix = '$editorDockPrefix${panel.name}.';
+    final flags = state.flags
+        .where((flag) => !flag.startsWith(prefix))
+        .toList();
+    if (position != null) {
+      flags.add('$prefix${position.name}');
+    }
+    emit(state.copyWith(flags: flags));
+    return save();
+  }
+
   Future<void> resetFlags() {
-    emit(state.copyWith(flags: []));
+    emit(
+      state.copyWith(
+        flags: state.flags
+            .where((flag) => flag.startsWith(editorDockPrefix))
+            .toList(),
+      ),
+    );
     return save();
   }
 
@@ -2031,7 +2165,12 @@ class SettingsCubit(SharedPreferences prefs)
   }
 
   Future<void> changeNavigatorPosition(NavigatorPosition value) {
-    emit(state.copyWith(navigatorPosition: value));
+    emit(
+      state.copyWith(
+        navigatorPosition: value,
+        flags: _withoutEditorDock(EditorLayoutPanel.navigator),
+      ),
+    );
     return save();
   }
 

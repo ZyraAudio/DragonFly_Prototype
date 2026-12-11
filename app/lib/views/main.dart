@@ -27,6 +27,7 @@ import 'package:butterfly/views/edit.dart';
 import 'package:butterfly/views/error.dart';
 import 'package:butterfly/views/property.dart';
 import 'package:butterfly/widgets/document_page_preview.dart';
+import 'package:butterfly/widgets/editor_dock_layout.dart';
 import 'package:butterfly/widgets/global_shortcuts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -990,7 +991,9 @@ class _MainBody extends StatelessWidget {
       builder: (context, state) => BlocBuilder<ToolCubit, ToolRuntimeState>(
         buildWhen: (previous, current) =>
             previous.pinned != current.pinned ||
-            previous.selection != current.selection,
+            previous.selection != current.selection ||
+            previous.toolbar != current.toolbar ||
+            previous.temporaryToolbar != current.temporaryToolbar,
         builder: (context, toolState) =>
             BlocBuilder<EditorInputCubit, EditorInputState>(
               buildWhen: (previous, current) =>
@@ -1005,6 +1008,7 @@ class _MainBody extends StatelessWidget {
                           builder: (context, windowState) =>
                               BlocBuilder<SettingsCubit, ButterflySettings>(
                                 buildWhen: (previous, current) =>
+                                    previous.flags != current.flags ||
                                     previous.toolbarPosition !=
                                         current.toolbarPosition ||
                                     previous.toolbarSize !=
@@ -1095,6 +1099,112 @@ class _MainBody extends StatelessWidget {
             (navigatorEnabled && (fullScreen || !navigatorRailEnabled))) &&
         state is DocumentLoadSuccess &&
         inputState.hideUi == .visible;
+
+    if (settings.usesEditorDocking) {
+      final visible = inputState.hideUi == .visible;
+      final groups = <EditorDockPosition, List<Widget>>{};
+      EditorDockPosition dock(EditorLayoutPanel panel) =>
+          settings.editorDockPosition(panel, isMobile: isMobile);
+      void add(EditorLayoutPanel panel, Widget child) {
+        groups.putIfAbsent(dock(panel), () => []).add(child);
+      }
+
+      if (visible) {
+        if (isMobile || fullScreen || !settings.isInline) {
+          add(
+            EditorLayoutPanel.tools,
+            EditToolbar(
+              isMobile: isMobile,
+              direction: dock(EditorLayoutPanel.tools).toolbarAxis,
+              forceDockDirection: true,
+              edgeAttached: floatingEditor,
+            ),
+          );
+        }
+        if ((toolState.temporaryToolbar ?? toolState.toolbar) != null) {
+          add(
+            EditorLayoutPanel.options,
+            ToolbarView(
+              edgeAttached: floatingEditor,
+              dock: dock(EditorLayoutPanel.options),
+            ),
+          );
+        }
+        add(
+          EditorLayoutPanel.zoom,
+          SizedBox(
+            width:
+                dock(EditorLayoutPanel.zoom).isCorner ||
+                    dock(EditorLayoutPanel.zoom).toolbarAxis == Axis.vertical
+                ? 232
+                : settings.zoomPanelControls.panelWidth(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const PenOnlyToggle(),
+                if (settings.cameraControlsVisibility !=
+                    CameraControlsVisibility.hidden)
+                  Flexible(
+                    child: ZoomView(
+                      isMobile: isMobile,
+                      edgeAttached: floatingEditor,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (toolState.selection != null) {
+          add(
+            EditorLayoutPanel.properties,
+            PropertyView(
+              position: dock(EditorLayoutPanel.properties).propertyCorner,
+              edgeAttached: floatingEditor,
+            ),
+          );
+        }
+        if (showNavigator) {
+          add(
+            EditorLayoutPanel.navigator,
+            NavigatorView(
+              floating: floatingEditor,
+              dock: dock(EditorLayoutPanel.navigator),
+            ),
+          );
+        }
+      } else if (inputState.hideUi == .touch) {
+        add(
+          EditorLayoutPanel.zoom,
+          FloatingActionButton.small(
+            tooltip: AppLocalizations.of(context).exit,
+            child: const Icon(PhosphorIconsLight.door),
+            onPressed: () => context.read<EditorInputCubit>().exitHideUI(),
+          ),
+        );
+      }
+
+      return Stack(
+        children: [
+          MainViewViewport(key: viewportKey),
+          _buildSelectionListener(context, toolState),
+          Positioned.fill(
+            child: SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  4,
+                  floatingEditor && !fullScreen && visible
+                      ? settings.toolbarSize.size + 20
+                      : 4,
+                  4,
+                  4,
+                ),
+                child: EditorDockLayout(groups: groups),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Stack(
       children: [

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:butterfly/api/file_system.dart';
 import 'package:butterfly/cubits/settings.dart';
 import 'package:butterfly/dialogs/packs/select.dart';
@@ -14,7 +16,8 @@ import '../../bloc/document_bloc.dart';
 
 enum ColorPickerToolbarAction { delete, pin, eyeDropper }
 
-class ColorToolbarView extends StatefulWidget implements PreferredSizeWidget {
+class ColorToolbarView extends StatefulWidget
+    implements PreferredSizeWidget, SideDockableOptions {
   final SRGBColor color;
   final List<Widget> actions;
   final ValueChanged<SRGBColor> onChanged;
@@ -189,8 +192,8 @@ class _ColorToolbarViewState extends State<ColorToolbarView> {
   Widget build(BuildContext context) {
     final state = context.read<DocumentBloc>().state;
     if (state is! DocumentLoadSuccess) return const SizedBox.shrink();
-    SRGBColor color = widget.color.withValues(a: 255);
-
+    final color = widget.color.withValues(a: 255);
+    final dock = OptionsToolbarDock.of(context);
     return FutureBuilder<PackItem<ColorPalette>?>(
       future: _colorPalette,
       builder: (context, snapshot) {
@@ -199,6 +202,106 @@ class _ColorToolbarViewState extends State<ColorToolbarView> {
         }
         final selected = snapshot.data;
         final palette = selected?.item ?? ColorPalette();
+        final swatches = <Widget>[
+          if (!palette.colors.contains(color))
+            ColorButton.srgb(
+              color: widget.color,
+              selected: true,
+              onTap: () => _addColor(selected),
+            ),
+          if (selected != null)
+            for (var index = 0; index < palette.colors.length; index++)
+              ColorButton.srgb(
+                color: palette.colors[index],
+                selected: palette.colors[index] == color,
+                onTap: () => widget.onChanged(palette.colors[index]),
+                onSecondaryTap: () =>
+                    _changeColor(selected, index, palette.colors[index]),
+                onLongPress: () =>
+                    _changeColor(selected, index, palette.colors[index]),
+              ),
+        ];
+        final add = IconButton(
+          onPressed: () => _addColor(selected),
+          icon: const PhosphorIcon(PhosphorIconsLight.plus),
+          tooltip: AppLocalizations.of(context).add,
+        );
+        final pick = IconButton(
+          onPressed: () async {
+            final result = await showDialog<PackItem<ColorPalette>>(
+              context: context,
+              builder: (context) => SelectPackAssetDialog(
+                selected: selected?.location,
+                getItems: (pack) => pack.getNamedPalettes(),
+              ),
+            );
+            if (result == null || !mounted) return;
+            context.read<SettingsCubit>().changeSelectedPalette(
+              result.location,
+            );
+            setState(() => _colorPalette = Future.value(result));
+          },
+          icon: const PhosphorIcon(PhosphorIconsLight.package),
+          tooltip: AppLocalizations.of(context).selectAsset,
+        );
+        final stroke =
+            widget.strokeWidth != null && widget.onStrokeWidthChanged != null
+            ? NumberInput(
+                value: widget.strokeWidth!,
+                min: 0,
+                step: 0.1,
+                fractionDigits: 1,
+                errorText: AppLocalizations.of(context).error,
+                onChanged: widget.onStrokeWidthChanged,
+              )
+            : null;
+        if (dock != null &&
+            (dock.isCorner || dock.toolbarAxis == Axis.vertical)) {
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              const cell = 44.0;
+              final available = math.max(
+                1,
+                (constraints.maxWidth / cell).floor(),
+              );
+              final columns = dock.isCorner
+                  ? math.min(
+                      available,
+                      math.max(1, math.sqrt(swatches.length).ceil()),
+                    )
+                  : 1;
+              return Scrollbar(
+                controller: _scrollController,
+                child: SingleChildScrollView(
+                  controller: _scrollController,
+                  primary: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.actions.isNotEmpty)
+                        Wrap(children: widget.actions),
+                      if (stroke != null)
+                        Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: stroke,
+                        ),
+                      SizedBox(
+                        width: cell * columns,
+                        child: Wrap(
+                          children: [
+                            for (final swatch in swatches)
+                              SizedBox.square(dimension: cell, child: swatch),
+                          ],
+                        ),
+                      ),
+                      Wrap(children: [if (selected != null) add, pick]),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        }
         return Scrollbar(
           controller: _scrollController,
           child: Directionality(
@@ -212,80 +315,13 @@ class _ColorToolbarViewState extends State<ColorToolbarView> {
                   ...widget.actions,
                   const VerticalDivider(),
                 ],
-                if (widget.strokeWidth != null &&
-                    widget.onStrokeWidthChanged != null) ...[
-                  Center(
-                    child: SizedBox(
-                      width: 180,
-                      child: NumberInput(
-                        value: widget.strokeWidth!,
-                        min: 0,
-                        step: 0.1,
-                        fractionDigits: 1,
-                        errorText: AppLocalizations.of(context).error,
-                        onChanged: widget.onStrokeWidthChanged,
-                      ),
-                    ),
-                  ),
+                if (stroke != null) ...[
+                  Center(child: SizedBox(width: 180, child: stroke)),
                   const VerticalDivider(),
                 ],
-                if (!palette.colors.contains(color)) ...[
-                  ColorButton.srgb(
-                    color: widget.color,
-                    selected: true,
-                    onTap: () => _addColor(selected),
-                  ),
-                  const VerticalDivider(),
-                ],
-                if (selected != null) ...[
-                  ...List.generate(palette.colors.length, (index) {
-                    final value = palette.colors[index];
-
-                    return ColorButton.srgb(
-                      color: value,
-                      selected: value == color,
-                      onTap: () => widget.onChanged(value),
-                      onSecondaryTap: () =>
-                          _changeColor(selected, index, value),
-                      onLongPress: () => _changeColor(selected, index, value),
-                    );
-                  }),
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: InkWell(
-                      onTap: () => _addColor(selected),
-                      borderRadius: const BorderRadius.all(Radius.circular(12)),
-                      child: const AspectRatio(
-                        aspectRatio: 1,
-                        child: PhosphorIcon(PhosphorIconsLight.plus),
-                      ),
-                    ),
-                  ),
-                ],
-                AspectRatio(
-                  aspectRatio: 1,
-                  child: IconButton(
-                    onPressed: () async {
-                      final result = await showDialog<PackItem<ColorPalette>>(
-                        context: context,
-                        builder: (context) => SelectPackAssetDialog(
-                          selected: selected?.location,
-                          getItems: (pack) => pack.getNamedPalettes(),
-                        ),
-                      );
-
-                      if (result == null) return;
-                      context.read<SettingsCubit>().changeSelectedPalette(
-                        result.location,
-                      );
-                      setState(() {
-                        _colorPalette = Future.value(result);
-                      });
-                    },
-                    icon: const PhosphorIcon(PhosphorIconsLight.package),
-                    tooltip: AppLocalizations.of(context).selectAsset,
-                  ),
-                ),
+                ...swatches,
+                if (selected != null) AspectRatio(aspectRatio: 1, child: add),
+                AspectRatio(aspectRatio: 1, child: pick),
               ],
             ),
           ),

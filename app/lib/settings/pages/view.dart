@@ -7,6 +7,9 @@ final _viewSettingsPage = SettingsLeapPage<ButterflySettings>(
   onReset: (context, state) => _resetSettingsPage(
     context,
     (current, defaults) => current.copyWith(
+      flags: current.flags
+          .where((flag) => !flag.startsWith(editorDockPrefix))
+          .toList(),
       cameraControlsVisibility: defaults.cameraControlsVisibility,
       rotationDisplay: defaults.rotationDisplay,
       zoomPanelControls: defaults.zoomPanelControls,

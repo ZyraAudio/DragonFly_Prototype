@@ -440,6 +440,7 @@ class _AppBarTitleState extends State<_AppBarTitle> {
                         Flexible(
                           child: BlocBuilder<SettingsCubit, ButterflySettings>(
                             buildWhen: (previous, current) =>
+                                previous.isInline != current.isInline ||
                                 previous.toolbarPosition !=
                                     current.toolbarPosition ||
                                 previous.toolbarRows != current.toolbarRows,

@@ -7,6 +7,7 @@ import 'package:butterfly/cubits/editor_controller.dart';
 import 'package:butterfly/cubits/settings.dart';
 import 'package:butterfly/dialogs/packs/asset.dart';
 import 'package:butterfly/widgets/editable_list_tile.dart';
+import 'package:butterfly/widgets/editor_layout_menu.dart';
 import 'package:butterfly_api/butterfly_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -96,6 +97,7 @@ class _PropertyViewState extends State<PropertyView>
                       size: _size,
                       onSizeDeltaChanged: (delta) =>
                           setState(() => _size = max(_size - delta, minSize)),
+                      onWidthChanged: (width) => setState(() => _size = width),
                       closeView: _closeView,
                     ),
                   ),
@@ -128,6 +130,7 @@ class _PropertyCard extends StatefulWidget {
   final double size;
   final ValueChanged<double> onSizeDeltaChanged;
   final VoidCallback closeView;
+  final ValueChanged<double> onWidthChanged;
 
   const _PropertyCard({
     required this.isMobile,
@@ -136,6 +139,7 @@ class _PropertyCard extends StatefulWidget {
     required this.size,
     required this.onSizeDeltaChanged,
     required this.closeView,
+    required this.onWidthChanged,
   });
 
   @override
@@ -304,7 +308,17 @@ class _PropertyCardState extends State<_PropertyCard> {
                         leading,
                         const SizedBox(width: 8),
                         Expanded(child: title),
-                        const SizedBox(width: 4),
+                      ],
+                    ),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        EditorLayoutMenu(
+                          panel: EditorLayoutPanel.properties,
+                          propertyWidth: widget.size,
+                          onPropertyWidthChanged: widget.onWidthChanged,
+                        ),
                         if (!multi && selected is Tool)
                           IconButton(
                             icon: const PhosphorIcon(
@@ -333,7 +347,7 @@ class _PropertyCardState extends State<_PropertyCard> {
                             ),
                             onPressed: () => openHelp(help),
                           ),
-                        const SizedBox(height: 42, child: VerticalDivider()),
+                        const SizedBox(width: 4),
                         if (!widget.isMobile)
                           BlocBuilder<ToolCubit, ToolRuntimeState>(
                             buildWhen: (previous, current) =>

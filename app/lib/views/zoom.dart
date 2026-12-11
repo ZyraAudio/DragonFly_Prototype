@@ -8,6 +8,7 @@ import 'package:butterfly/cubits/transform.dart';
 import 'package:butterfly/services/display_calibration.dart';
 import 'package:butterfly/src/generated/i18n/app_localizations.dart';
 import 'package:butterfly/widgets/fading_view.dart';
+import 'package:butterfly/widgets/editor_layout_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_leap/material_leap.dart';
@@ -137,6 +138,24 @@ class _ZoomViewState extends State<ZoomView> {
           );
         }
 
+        if (constraints.maxWidth < 180) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  reset,
+                  if (controls.showButtons) ...[
+                    stepButton(-1, decrementIcon),
+                    stepButton(1, incrementIcon),
+                  ],
+                ],
+              ),
+              if (controls.showSlider) slider,
+            ],
+          );
+        }
         return Row(
           mainAxisSize: controls.showSlider
               ? MainAxisSize.max
@@ -169,6 +188,12 @@ class _ZoomViewState extends State<ZoomView> {
           onChangeEnd: onChangeEnd,
         ),
       );
+      if (constraints.maxWidth < 240) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [reset, input, if (controls.showSlider) slider],
+        );
+      }
       // Share the available width on small windows without stacking controls.
       // Reserve space for the reset and separator before sizing the input.
       final inputWidth = ((constraints.maxWidth - 40) * .65)
@@ -250,81 +275,88 @@ class _ZoomViewState extends State<ZoomView> {
           margin: widget.edgeAttached ? const EdgeInsets.all(8) : null,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (settings.rotation != RotationDisplay.hidden &&
-                    (settings.rotation == RotationDisplay.always ||
-                        transform.rotation.abs() > 1e-6 ||
-                        _rotationFocused ||
-                        _rotating)) ...[
+            child: SingleChildScrollView(
+              primary: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Align(
+                    alignment: Alignment.centerRight,
+                    child: EditorLayoutMenu(panel: EditorLayoutPanel.zoom),
+                  ),
+                  if (settings.rotation != RotationDisplay.hidden &&
+                      (settings.rotation == RotationDisplay.always ||
+                          transform.rotation.abs() > 1e-6 ||
+                          _rotationFocused ||
+                          _rotating)) ...[
+                    _controlRow(
+                      key: const ValueKey('camera-rotation'),
+                      label: '${l10n.rotation} (°)',
+                      unit: '°',
+                      color: colorScheme.secondary,
+                      value: transform.rotation * 180 / pi,
+                      min: -180,
+                      max: 180,
+                      defaultValue: 0,
+                      step: settings.rotationStep,
+                      controls: settings.controls,
+                      resetTooltip: l10n.resetRotation,
+                      resetIcon: const PhosphorIcon(
+                        PhosphorIconsLight.clockCounterClockwise,
+                      ),
+                      decrementIcon: Tooltip(
+                        message: l10n.rotateLeft,
+                        child: const PhosphorIcon(
+                          PhosphorIconsLight.arrowCounterClockwise,
+                        ),
+                      ),
+                      incrementIcon: Tooltip(
+                        message: l10n.rotateRight,
+                        child: const PhosphorIcon(
+                          PhosphorIconsLight.arrowClockwise,
+                        ),
+                      ),
+                      onFocusChanged: (focused) =>
+                          setState(() => _rotationFocused = focused),
+                      onChanged: (value) {
+                        setState(() => _rotating = true);
+                        _rotate(value);
+                      },
+                      onChangeEnd: (_) {
+                        _bake();
+                        setState(() => _rotating = false);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   _controlRow(
-                    key: const ValueKey('camera-rotation'),
-                    label: '${l10n.rotation} (°)',
-                    unit: '°',
-                    color: colorScheme.secondary,
-                    value: transform.rotation * 180 / pi,
-                    min: -180,
-                    max: 180,
-                    defaultValue: 0,
-                    step: settings.rotationStep,
+                    key: const ValueKey('camera-zoom'),
+                    label: '${l10n.zoom} (%)',
+                    unit: '%',
+                    color: colorScheme.primary,
+                    value: transform.size / reference * 100,
+                    min: kMinZoom / reference * 100,
+                    max: kMaxZoom / reference * 100,
+                    defaultValue: 100,
+                    step: settings.zoomStep * 100,
                     controls: settings.controls,
-                    resetTooltip: l10n.resetRotation,
+                    resetTooltip: l10n.resetZoom,
                     resetIcon: const PhosphorIcon(
-                      PhosphorIconsLight.clockCounterClockwise,
+                      PhosphorIconsLight.magnifyingGlass,
                     ),
                     decrementIcon: Tooltip(
-                      message: l10n.rotateLeft,
-                      child: const PhosphorIcon(
-                        PhosphorIconsLight.arrowCounterClockwise,
-                      ),
+                      message: l10n.zoomOut,
+                      child: const PhosphorIcon(PhosphorIconsLight.minus),
                     ),
                     incrementIcon: Tooltip(
-                      message: l10n.rotateRight,
-                      child: const PhosphorIcon(
-                        PhosphorIconsLight.arrowClockwise,
-                      ),
+                      message: l10n.zoomIn,
+                      child: const PhosphorIcon(PhosphorIconsLight.plus),
                     ),
-                    onFocusChanged: (focused) =>
-                        setState(() => _rotationFocused = focused),
-                    onChanged: (value) {
-                      setState(() => _rotating = true);
-                      _rotate(value);
-                    },
-                    onChangeEnd: (_) {
-                      _bake();
-                      setState(() => _rotating = false);
-                    },
+                    onChanged: _zoom,
+                    onChangeEnd: (_) => _bake(),
                   ),
-                  const SizedBox(height: 8),
                 ],
-                _controlRow(
-                  key: const ValueKey('camera-zoom'),
-                  label: '${l10n.zoom} (%)',
-                  unit: '%',
-                  color: colorScheme.primary,
-                  value: transform.size / reference * 100,
-                  min: kMinZoom / reference * 100,
-                  max: kMaxZoom / reference * 100,
-                  defaultValue: 100,
-                  step: settings.zoomStep * 100,
-                  controls: settings.controls,
-                  resetTooltip: l10n.resetZoom,
-                  resetIcon: const PhosphorIcon(
-                    PhosphorIconsLight.magnifyingGlass,
-                  ),
-                  decrementIcon: Tooltip(
-                    message: l10n.zoomOut,
-                    child: const PhosphorIcon(PhosphorIconsLight.minus),
-                  ),
-                  incrementIcon: Tooltip(
-                    message: l10n.zoomIn,
-                    child: const PhosphorIcon(PhosphorIconsLight.plus),
-                  ),
-                  onChanged: _zoom,
-                  onChangeEnd: (_) => _bake(),
-                ),
-              ],
+              ),
             ),
           ),
         ),
