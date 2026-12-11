@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:butterfly/main.dart';
 import 'package:butterfly/services/logger.dart';
 import 'package:butterfly_api/butterfly_api.dart';
 import 'package:lw_sysapi/lw_sysapi.dart' show SelectedFile, SystemFileDialogs;
@@ -47,8 +46,9 @@ Future<bool> openReleaseNotes() {
   return launchUrl(
     Uri(
       scheme: 'https',
-      host: 'linwood.dev',
-      pathSegments: ['butterfly', applicationMinorVersion],
+      host: 'github.com',
+      pathSegments: ['ZyraAudio', 'DragonFly_Prototype', 'blob',
+        'dragonfly-prototype', 'IRIDESCENT-PROTOTYPE.md'],
     ),
   );
 }

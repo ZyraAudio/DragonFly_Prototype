@@ -185,7 +185,7 @@ flutter:
     - images/file.ico
     - images/file.png
     - images/logo.png
-    - images/iridescent/logo.png
+    - images/iridescent/
     - images/logo.svg
     - images/nightly.png
     - images/nightly.svg

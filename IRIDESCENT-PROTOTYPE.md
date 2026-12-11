@@ -1,4 +1,4 @@
-# Iridescent V0.2 (unofficial prototype)
+# Iridescent V0.3 (unofficial prototype)
 
 A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affiliated with Iridescent Counseling. For evaluation with fictional notes only.
 
@@ -8,3 +8,11 @@ A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affi
 - V0.2 changes the web identity, artwork, splash, default color schemes and home banner. Drawing, storage and .bfly compatibility are unchanged by design.
 - High, medium and low artwork variants are separate assets. The wordmark has no tagline; the optional additional splash glow is a CSS variable.
 - The practice's original logo is not included. Practice approval and artwork rights review are required before official distribution.
+
+## V0.3 - Canvas-first interface
+
+- Branded home screen, direct blank canvas creation matching the active theme, and four suggested backgrounds (when no favorites have been set).
+- New boards start with pen, text, translucent highlighter, eraser, straight-line connector, lasso select, pan, undo and redo. Existing notes and the full Add Tool menu remain unchanged.
+- Personalization includes three dragonfly designs and adjustable UI logo glow; preferences are stored locally.
+- The web app checks for new versions on startup and focus, and periodically while open. It prompts to save and close all app tabs before applying the new cached build. No automatic reload or clearing note data.
+- Browser installation icon and startup artwork remain fixed to the approved low/high variants respectively.

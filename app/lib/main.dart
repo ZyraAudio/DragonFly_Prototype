@@ -36,6 +36,7 @@ import 'views/home/page.dart';
 import 'views/main.dart';
 import 'services/logger.dart';
 import 'services/font.dart';
+import 'widgets/iridescent_brand.dart';
 
 const platform = MethodChannel('linwood.dev/butterfly');
 
@@ -47,6 +48,7 @@ Future<void> main([List<String> args = const []]) async {
   usePathUrlStrategy();
 
   final prefs = await SharedPreferences.getInstance();
+  await loadIridescentAppearance(prefs);
   final settingsCubit = SettingsCubit(prefs);
   await connectionEncryptionPasswordStorage.preload(
     settingsCubit.state.connections,
@@ -462,7 +464,7 @@ const shortApplicationName = 'Iridescent';
 const applicationName = 'Iridescent';
 const logoAsset = 'images/iridescent/logo.png';
 
-const applicationVersionName = 'Prototype V0.2';
+const applicationVersionName = 'Prototype V0.3';
 const applicationMinorVersion = '2.6';
 
 Future<String> getCurrentVersion() async {

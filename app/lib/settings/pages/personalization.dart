@@ -19,6 +19,10 @@ final _personalizationSettingsPage = SettingsLeapPage<ButterflySettings>(
   sections: {
     'content': SettingsLeapSection(
       settings: [
+        SettingsLeapCustomSetting(
+          displayName: (context) => 'Iridescent appearance',
+          builder: (context, state) => const IridescentAppearanceSettings(),
+        ),
         SettingsLeapEnumSetting(
           displayName: (context) => AppLocalizations.of(context).theme,
           icon: PhosphorIconsLight.eye,

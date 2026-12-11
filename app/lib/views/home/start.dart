@@ -80,7 +80,13 @@ class _QuickstartHomeViewState extends State<_QuickstartHomeView> {
     }
 
     if (result.isEmpty) {
-      for (final template in coreTemplates.take(2)) {
+      for (final pattern in [
+        PatternTemplate.plain,
+        PatternTemplate.plainDark,
+        PatternTemplate.ruledSimple,
+        PatternTemplate.dotted,
+      ]) {
+        final template = coreTemplates[pattern.index];
         result.add((file: template, remote: settings.defaultRemote));
       }
     }
@@ -103,7 +109,7 @@ class _QuickstartHomeViewState extends State<_QuickstartHomeView> {
               children: [
                 Expanded(
                   child: Text(
-                    AppLocalizations.of(context).quickstart,
+                    'Start a canvas',
                     style: TextTheme.of(context).headlineMedium,
                   ),
                 ),

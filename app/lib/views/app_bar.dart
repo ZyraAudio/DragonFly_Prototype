@@ -10,7 +10,7 @@ import 'package:butterfly/api/save.dart';
 import 'package:butterfly/cubits/editor_controller.dart';
 import 'package:butterfly/cubits/transform.dart';
 import 'package:butterfly/dialogs/collaboration/dialog.dart';
-import 'package:butterfly/main.dart';
+import 'package:butterfly/widgets/iridescent_brand.dart';
 import 'package:butterfly/services/import.dart';
 import 'package:butterfly/services/network.dart';
 import 'package:butterfly/views/edit.dart';
@@ -1174,7 +1174,7 @@ class MainPopupMenu extends StatelessWidget {
                         child: AspectRatio(
                           aspectRatio: 1,
                           child: IconButton(
-                            icon: Image.asset(logoAsset),
+                            icon: const IridescentEmblem(size: 32),
                             style: IconButton.styleFrom(
                               backgroundColor: controller.isOpen
                                   ? ColorScheme.of(context)

@@ -8,6 +8,7 @@ import 'package:butterfly/models/defaults.dart';
 import 'package:butterfly/settings/home.dart';
 import 'package:butterfly/views/files/card.dart';
 import 'package:butterfly/views/files/recent.dart';
+import 'package:butterfly/widgets/iridescent_brand.dart';
 import 'package:butterfly_api/butterfly_api.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -201,6 +202,11 @@ class _HomePageState extends State<HomePage> {
                                 appBar: appBar,
                                 body: ListView(
                                   children: [
+                                    _HeaderHomeView(
+                                      hasNewerVersion: hasNewerVersion,
+                                      isDesktop: false,
+                                      showBanner: showBanner,
+                                    ),
                                     _QuickstartHomeView(
                                       remote: _remote,
                                       isMobile: true,

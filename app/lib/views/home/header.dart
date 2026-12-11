@@ -55,12 +55,10 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
     with TickerProviderStateMixin {
   late final AnimationController _expandController;
   late final Animation<double> _animation;
-  late final SettingsCubit _settingsCubit;
 
   @override
   void initState() {
     super.initState();
-    _settingsCubit = context.read<SettingsCubit>();
     _expandController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
@@ -92,7 +90,6 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
     final actions = Row(
       mainAxisSize: .min,
       mainAxisAlignment: .center,
@@ -113,107 +110,72 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
         ),
       ],
     );
-    void openNew() {
-      openReleaseNotes();
-      _settingsCubit.updateLastVersion();
-    }
-
-    final whatsNew = Column(
-      mainAxisSize: .min,
-      children: [
-        widget.hasNewerVersion
-            ? FilledButton(
-                onPressed: openNew,
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 20,
-                  ),
-                  textStyle: const TextStyle(fontSize: 20),
-                  backgroundColor: colorScheme.onPrimary,
-                  foregroundColor: colorScheme.primary,
-                ),
-                child: Text(AppLocalizations.of(context).whatsNew),
-              )
-            : OutlinedButton(
-                onPressed: openNew,
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 20,
-                  ),
-                  textStyle: const TextStyle(fontSize: 20),
-                  foregroundColor: colorScheme.onPrimary,
-                  side: BorderSide(color: colorScheme.onPrimary),
-                ),
-                child: Text(AppLocalizations.of(context).whatsNew),
-              ),
-        if (widget.hasNewerVersion)
-          SizedBox(
-            height: 0,
-            child: PhosphorIcon(
-              PhosphorIconsLight.caretUp,
-              color: colorScheme.onPrimary,
-            ),
-          ),
-      ],
-    );
-    final logo = Row(
-      mainAxisSize: .min,
-      spacing: 16,
-      children: [
-        Image.asset(logoAsset, width: 88, height: 72, fit: BoxFit.contain),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: .center,
-            crossAxisAlignment: .start,
-            mainAxisSize: .min,
-            children: [
-              Text(
-                applicationName,
-                style: TextTheme.of(context).titleLarge
-                    ?.copyWith(color: colorScheme.onSecondary),
-                overflow: .clip,
-              ),
-              Text(
-                'Unofficial prototype V0.2 - Based on Linwood Butterfly',
-                style: TextTheme.of(context).bodySmall
-                    ?.copyWith(color: colorScheme.onSecondary),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-    final innerCard = LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < LeapBreakpoints.compact;
-        if (isMobile) {
-          return Column(children: [logo, const SizedBox(height: 16), whatsNew]);
-        }
-        return Row(
-          children: [
-            Expanded(child: logo),
-            whatsNew,
-          ],
-        );
-      },
-    );
     final card = Material(
-      elevation: 10,
+      color: const Color(0xFF08060D),
+      elevation: 2,
       borderRadius: const BorderRadius.all(Radius.circular(24)),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(24)),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [colorScheme.secondary, colorScheme.primary],
-            stops: const [0.2, 0.8],
-          ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final branding = Row(
+              children: [
+                const IridescentEmblem(size: 104),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.asset(
+                        'images/iridescent/wordmark.webp',
+                        width: 270,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.centerLeft,
+                        semanticLabel: 'Iridescent',
+                      ),
+                      const Text(
+                        'A space for your thoughts.',
+                        style: TextStyle(color: Color(0xFFE6DFEB)),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Unofficial prototype V0.3 - Based on Linwood Butterfly',
+                        style: TextStyle(color: Color(0xFFBDB3C8), fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+            final create = FilledButton.icon(
+              onPressed: () async {
+                final pattern = Theme.of(context).brightness == Brightness.dark
+                    ? PatternTemplate.plainDark
+                    : PatternTemplate.plain;
+                final template = await DocumentDefaults.createTemplate(
+                  backgrounds: [Background.texture(texture: pattern.create())],
+                );
+                if (!context.mounted) return;
+                await openNewDocument(
+                  context, false, template: template, autoSave: false,
+                  remote: '',
+                );
+              },
+              icon: const Icon(PhosphorIconsLight.plus),
+              label: const Text('New canvas'),
+            );
+            if (constraints.maxWidth < 560) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [branding, const SizedBox(height: 16), create],
+              );
+            }
+            return Row(
+              children: [Expanded(child: branding), const SizedBox(width: 16), create],
+            );
+          },
         ),
-        child: innerCard,
       ),
     );
     final child = widget.isDesktop
@@ -233,9 +195,9 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
       sizeFactor: _animation,
       child: Column(
         children: [
-          const SizedBox(height: 64),
+          const SizedBox(height: 24),
           child,
-          const SizedBox(height: 48),
+          const SizedBox(height: 20),
         ],
       ),
     );

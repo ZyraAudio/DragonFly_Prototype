@@ -38,12 +38,28 @@ class DocumentDefaults {
 
   static List<Tool> createTools([SRGBColor? background]) =>
       [
-            SelectTool(mode: SelectMode.lasso, id: createUniqueId()),
-            PenTool(id: createUniqueId()),
-            EraserTool(id: createUniqueId(), mode: EraserMode.path),
+            PenTool(name: 'Pen', id: createUniqueId()),
+            LabelTool(name: 'Text', id: createUniqueId()),
+            PenTool(
+              name: 'Highlighter',
+              displayIcon: 'highlighterCircle',
+              id: createUniqueId(),
+              property: const PenProperty(
+                strokeWidth: 22,
+                thinning: 0,
+                paint: ElementPaint.solid(color: SRGBColor(0x66E3C54A)),
+              ),
+            ),
+            EraserTool(name: 'Eraser', id: createUniqueId(), mode: EraserMode.stroke),
+            ShapeTool(
+              name: 'Connect',
+              id: createUniqueId(),
+              property: const ShapeProperty(shape: PathShape.line(), strokeWidth: 3),
+            ),
+            SelectTool(name: 'Select', mode: SelectMode.lasso, id: createUniqueId()),
+            HandTool(name: 'Pan', id: createUniqueId()),
             UndoTool(id: createUniqueId()),
             RedoTool(id: createUniqueId()),
-            HandTool(id: createUniqueId()),
           ]
           .map(
             (e) =>
