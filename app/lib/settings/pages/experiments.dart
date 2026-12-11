@@ -67,7 +67,7 @@ final _experimentsSettingsPage = SettingsLeapPage<ButterflySettings>(
               _changeFlag(context, 'edgePanAreaSwitching', value),
         ),
         SettingsLeapCustomSetting(
-          displayName: (context) => 'Skateland Glow Skate Night Accent',
+          displayName: (context) => 'Skateland Glow Skate Night',
           builder: (context, state) => const IridescentRaveSetting(),
         ),
       ],

@@ -14,7 +14,7 @@ const calmPalettes = <String, List<Color>>{
   'Serenity': [Color(0xFF9481AC), Color(0xFF858CB5), Color(0xFF7999AD)],
   'Harmony': [Color(0xFFB3A183), Color(0xFFA5AD82), Color(0xFF799783)],
 };
-const neonColors = [Color(0xFFB73AF0), Color(0xFF25C8DE), Color(0xFFA8E755)];
+const neonColors = [Color(0xFFD500FF), Color(0xFF00F5FF), Color(0xFFB6FF00)];
 
 @immutable
 class IridescentAppearance {
@@ -23,6 +23,9 @@ class IridescentAppearance {
   final bool custom;
   final String palette;
   final bool rave;
+  final bool raveActive;
+
+  bool get isRaving => rave && raveActive;
 
   const IridescentAppearance({
     this.logo = IridescentLogo.medium,
@@ -30,6 +33,7 @@ class IridescentAppearance {
     this.custom = false,
     this.palette = 'Tranquility',
     this.rave = false,
+    this.raveActive = false,
   });
 
   IridescentAppearance copyWith({
@@ -38,24 +42,25 @@ class IridescentAppearance {
     bool? custom,
     String? palette,
     bool? rave,
+    bool? raveActive,
   }) => IridescentAppearance(
     logo: logo ?? this.logo,
     accent: accent ?? this.accent,
     custom: custom ?? this.custom,
     palette: palette ?? this.palette,
     rave: rave ?? this.rave,
+    raveActive: raveActive ?? this.raveActive,
   );
 }
 
 final iridescentAppearance = ValueNotifier(const IridescentAppearance());
 
-List<String> accentPalettes(bool rave) => [
+List<String> accentPalettes() => [
   ...calmPalettes.keys,
   'Iridescent',
   ...getThemes().where(
     (name) => name != 'System colors' && name != 'Iridescent',
   ),
-  if (rave) ravePalette,
 ];
 
 List<Color> schemeAccentColors(ColorScheme scheme) => [
@@ -73,8 +78,15 @@ List<Color> paletteColors(String palette, bool dark) {
 }
 
 List<Color> resolveAccent(IridescentAppearance appearance, ColorScheme scheme) {
-  if (!appearance.custom ||
-      !accentPalettes(appearance.rave).contains(appearance.palette)) {
+  if (appearance.isRaving) return neonColors;
+  return resolveNormalAccent(appearance, scheme);
+}
+
+List<Color> resolveNormalAccent(
+  IridescentAppearance appearance,
+  ColorScheme scheme,
+) {
+  if (!appearance.custom || !accentPalettes().contains(appearance.palette)) {
     return schemeAccentColors(scheme);
   }
   return paletteColors(
@@ -98,8 +110,14 @@ Future<void> loadIridescentAppearance(SharedPreferences prefs) async {
         .clamp(0.0, 24.0)
         .toDouble(),
     custom: prefs.getBool('dragonfly_custom_accent') ?? false,
-    palette: accentPalettes(rave).contains(palette) ? palette : 'Tranquility',
+    palette: accentPalettes().contains(palette) ? palette : 'Tranquility',
     rave: rave,
+    // Preserve an actively selected legacy neon palette as the new override.
+    raveActive:
+        rave &&
+        (prefs.getBool('dragonfly_rave_active') ??
+            (palette == ravePalette &&
+                (prefs.getBool('dragonfly_custom_accent') ?? false))),
   );
 }
 
@@ -111,28 +129,33 @@ Future<void> saveIridescentAppearance(IridescentAppearance value) async {
   await prefs.setBool('dragonfly_custom_accent', value.custom);
   await prefs.setString('dragonfly_accent_palette', value.palette);
   await prefs.setBool('dragonfly_rave', value.rave);
+  await prefs.setBool('dragonfly_rave_active', value.isRaving);
 }
 
 Future<void> setRaveEnabled(bool enabled) {
   final current = iridescentAppearance.value;
-  // Unlock the palette, without automatically turning up the brightness.
+  // The experiment only unlocks the separate Personalization switch.
   return saveIridescentAppearance(
-    current.copyWith(
-      rave: enabled,
-      palette: !enabled && current.palette == ravePalette
-          ? 'Tranquility'
-          : current.palette,
-    ),
+    current.copyWith(rave: enabled, raveActive: enabled && current.isRaving),
+  );
+}
+
+Future<void> setRaveActive(bool active) {
+  final current = iridescentAppearance.value;
+  return saveIridescentAppearance(
+    current.copyWith(raveActive: current.rave && active),
   );
 }
 
 class IridescentAccentBorder extends RoundedRectangleBorder {
   final List<Color> colors;
   final double strength;
+  final bool rave;
 
   const IridescentAccentBorder({
     required this.colors,
     required this.strength,
+    this.rave = false,
     super.borderRadius,
   });
 
@@ -145,6 +168,50 @@ class IridescentAccentBorder extends RoundedRectangleBorder {
     final gradient = LinearGradient(
       colors: [colors[0], colors[1], colors[2], colors[1], colors[0]],
     );
+    if (rave) {
+      // Layered static neon: a broad inner wash, dense halo and bright tube.
+      // Insets keep the halo visible even when a card clips its outer edge.
+      final intensity = strength.clamp(0.0, 1.0).toDouble();
+      final inset = 1.0 + intensity * 3;
+      if (rect.width <= inset * 2 || rect.height <= inset * 2) return;
+      final neonEdge = borderRadius
+          .resolve(textDirection)
+          .toRRect(rect.deflate(inset));
+      for (final (width, blur, opacity) in <(double, double, double)>[
+        (8 + 24 * intensity, 3 + 13 * intensity, 0.75),
+        (4 + 12 * intensity, 1 + 6 * intensity, 0.95),
+        (2 + 5 * intensity, 0.6 + 2 * intensity, 1.0),
+        (1 + 3 * intensity, 0, 1.0),
+      ]) {
+        final paint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width * intensity
+          ..shader = LinearGradient(
+            colors: [
+              for (final color in gradient.colors)
+                color.withValues(alpha: intensity * opacity),
+            ],
+          ).createShader(rect);
+        if (blur > 0)
+          paint.maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, blur);
+        canvas.drawRRect(neonEdge, paint);
+      }
+      final core = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9 * intensity
+        ..shader = LinearGradient(
+          colors: [
+            for (final color in gradient.colors)
+              Color.lerp(
+                color,
+                Colors.white,
+                0.72,
+              )!.withValues(alpha: intensity),
+          ],
+        ).createShader(rect);
+      canvas.drawRRect(neonEdge, core);
+      return;
+    }
     final glow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1 + strength * 3
@@ -177,6 +244,7 @@ class IridescentAccentBorder extends RoundedRectangleBorder {
   @override
   IridescentAccentBorder scale(double t) => IridescentAccentBorder(
     colors: colors,
+    rave: rave,
     strength: (strength * t).clamp(0.0, 1.0).toDouble(),
     borderRadius: borderRadius * t,
   );
@@ -190,6 +258,7 @@ class IridescentAccentBorder extends RoundedRectangleBorder {
           (i) => Color.lerp(a.colors[i], colors[i], t)!,
         ),
         strength: ui.lerpDouble(a.strength, strength, t)!,
+        rave: t < 0.5 ? a.rave : rave,
         borderRadius: BorderRadiusGeometry.lerp(
           a.borderRadius,
           borderRadius,
@@ -201,6 +270,7 @@ class IridescentAccentBorder extends RoundedRectangleBorder {
       return IridescentAccentBorder(
         colors: colors,
         strength: strength * t,
+        rave: rave,
         borderRadius: BorderRadiusGeometry.lerp(
           a.borderRadius,
           borderRadius,
@@ -218,6 +288,7 @@ class IridescentAccentBorder extends RoundedRectangleBorder {
       return IridescentAccentBorder(
         colors: colors,
         strength: strength * (1 - t),
+        rave: rave,
         borderRadius: BorderRadiusGeometry.lerp(
           borderRadius,
           b.borderRadius,
@@ -233,11 +304,12 @@ class IridescentAccentBorder extends RoundedRectangleBorder {
       other is IridescentAccentBorder &&
       other.borderRadius == borderRadius &&
       other.strength == strength &&
+      other.rave == rave &&
       listEquals(other.colors, colors);
 
   @override
   int get hashCode =>
-      Object.hash(borderRadius, strength, Object.hashAll(colors));
+      Object.hash(borderRadius, strength, rave, Object.hashAll(colors));
 }
 
 ThemeData withIridescentAccent(
@@ -250,6 +322,7 @@ ThemeData withIridescentAccent(
   IridescentAccentBorder border(double radius) => IridescentAccentBorder(
     colors: colors,
     strength: appearance.accent / 24,
+    rave: appearance.isRaving,
     borderRadius: BorderRadius.circular(radius),
   );
   return theme.copyWith(
@@ -270,6 +343,7 @@ ShapeBorder iridescentSurfaceShape(BuildContext context, double radius) {
       ? IridescentAccentBorder(
           colors: shape.colors,
           strength: shape.strength,
+          rave: shape.rave,
           borderRadius: BorderRadius.circular(radius),
         )
       : RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
@@ -320,6 +394,7 @@ class IridescentEmblem extends StatelessWidget {
         final strength = shape is IridescentAccentBorder ? shape.strength : 0.0;
         if (strength == 0) return image;
         final colors = resolveAccent(appearance, ColorScheme.of(context));
+        final rave = appearance.isRaving;
         return SizedBox(
           width: size,
           height: size,
@@ -327,11 +402,11 @@ class IridescentEmblem extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               Opacity(
-                opacity: strength * 0.85,
+                opacity: strength * (rave ? 1.0 : 0.85),
                 child: ImageFiltered(
                   imageFilter: ui.ImageFilter.blur(
-                    sigmaX: 1 + 5 * strength,
-                    sigmaY: 1 + 5 * strength,
+                    sigmaX: 1 + (rave ? 13 : 5) * strength,
+                    sigmaY: 1 + (rave ? 13 : 5) * strength,
                   ),
                   child: ShaderMask(
                     blendMode: BlendMode.srcIn,
@@ -344,6 +419,22 @@ class IridescentEmblem extends StatelessWidget {
                   ),
                 ),
               ),
+              if (rave)
+                Opacity(
+                  opacity: strength,
+                  child: ImageFiltered(
+                    imageFilter: ui.ImageFilter.blur(
+                      sigmaX: 2 + 3 * strength,
+                      sigmaY: 2 + 3 * strength,
+                    ),
+                    child: ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (rect) =>
+                          LinearGradient(colors: colors).createShader(rect),
+                      child: image,
+                    ),
+                  ),
+                ),
               image,
             ],
           ),
@@ -418,14 +509,19 @@ class IridescentAccentSettings extends StatelessWidget {
             SwitchListTile(
               title: const Text('Custom Accent'),
               value: appearance.custom,
-              onChanged: (value) =>
-                  saveIridescentAppearance(appearance.copyWith(custom: value)),
+              onChanged: appearance.isRaving
+                  ? null
+                  : (value) => saveIridescentAppearance(
+                      appearance.copyWith(custom: value),
+                    ),
             ),
-            if (appearance.custom)
+            if (appearance.isRaving)
+              _RaveOverriddenPalette(appearance: appearance, scheme: scheme)
+            else if (appearance.custom)
               SettingsLeapListSetting<IridescentAppearance, String>(
                 displayName: (context) => 'Accent color palette',
                 options: [
-                  for (final name in accentPalettes(appearance.rave))
+                  for (final name in accentPalettes())
                     SettingsLeapOption(
                       id: name,
                       value: name,
@@ -442,7 +538,8 @@ class IridescentAccentSettings extends StatelessWidget {
                 write: (context, palette) {
                   final current = iridescentAppearance.value;
                   if (current.custom &&
-                      accentPalettes(current.rave).contains(palette)) {
+                      !current.isRaving &&
+                      accentPalettes().contains(palette)) {
                     saveIridescentAppearance(
                       current.copyWith(palette: palette),
                     );
@@ -466,6 +563,13 @@ class IridescentAccentSettings extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+            if (appearance.rave)
+              SwitchListTile(
+                key: const ValueKey('skateland-activate'),
+                title: const Text(ravePalette),
+                value: appearance.isRaving,
+                onChanged: setRaveActive,
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -496,6 +600,95 @@ class IridescentAccentSettings extends StatelessWidget {
   }
 }
 
+class _RaveOverriddenPalette extends StatelessWidget {
+  final IridescentAppearance appearance;
+  final ColorScheme scheme;
+  const _RaveOverriddenPalette({
+    required this.appearance,
+    required this.scheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final border = Theme.of(context).cardTheme.shape;
+    final strength = border is IridescentAccentBorder ? border.strength : 0.0;
+    return CustomPaint(
+      foregroundPainter: _NeonXPainter(strength),
+      child: ListTile(
+        key: const ValueKey('skateland-overridden-palette'),
+        enabled: false,
+        title: const Text('Accent color palette'),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                appearance.custom ? appearance.palette : 'Follow Design',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            _AccentSwatch(colors: resolveNormalAccent(appearance, scheme)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NeonXPainter extends CustomPainter {
+  final double strength;
+  const _NeonXPainter(this.strength);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 24 || size.height < 16) return;
+    final path = Path()
+      ..moveTo(10, 5)
+      ..lineTo(size.width - 10, size.height - 5)
+      ..moveTo(10, size.height - 5)
+      ..lineTo(size.width - 10, 5);
+    if (strength <= 0) {
+      // Still communicate the override when decorative glow is disabled.
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = Colors.grey.withValues(alpha: 0.65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+      return;
+    }
+    final shader = const LinearGradient(colors: neonColors)
+        .createShader(Offset.zero & size);
+    for (final (width, blur) in <(double, double)>[
+      (3 + 12 * strength, 2 + 7 * strength),
+      (1.5 + 4 * strength, 0),
+    ]) {
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width
+        ..shader = shader;
+      if (blur > 0)
+        paint.maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, blur);
+      canvas.drawPath(path, paint);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = strength
+        ..color = Colors.white.withValues(alpha: strength),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NeonXPainter oldDelegate) =>
+      strength != oldDelegate.strength;
+}
+
 class _AccentSwatch extends StatelessWidget {
   final List<Color> colors;
   const _AccentSwatch({required this.colors});
@@ -518,10 +711,9 @@ class IridescentRaveSetting extends StatelessWidget {
       ValueListenableBuilder<IridescentAppearance>(
         valueListenable: iridescentAppearance,
         builder: (context, appearance, child) => SwitchListTile(
-          title: const Text('Skateland Glow Skate Night Accent'),
-          subtitle: const Text(
-            'Unlock the neon accent palette. Mesa, Arizona.',
-          ),
+          key: const ValueKey('skateland-unlock'),
+          title: const Text(ravePalette),
+          subtitle: const Text('Unlock in Personalization.'),
           value: appearance.rave,
           onChanged: setRaveEnabled,
         ),

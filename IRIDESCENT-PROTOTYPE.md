@@ -1,4 +1,4 @@
-# DragonFly V0.3.2 (unofficial prototype)
+# DragonFly V0.3.3 (unofficial prototype)
 
 A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affiliated with Iridescent Counseling. For evaluation with fictional notes only.
 
@@ -28,3 +28,11 @@ A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affi
 - Experiments unlocks the optional Skateland Glow Skate Night palette, disabled by default. No automatic increase in intensity, animation or flashing.
 - Static gradient edge accents on cards, dialogs, menus and branded surfaces; logo halo follows the artwork instead of a circular backdrop. High contrast suppresses decoration.
 - Version label is DragonFly V0.3.2. Original Butterfly package/file version remains separate.
+
+### V0.3.3 - Skateland Glow Skate Night
+
+- Experiments unlocks a separate Personalization switch, which temporarily overrides the normal accent without changing its saved palette or Custom Accent setting.
+- The regular palette is visibly crossed out during the override; switching Skateland off restores the normal selection.
+- The neon renderer uses saturated colors, layered wide halos and bright tube edges. Normal accents are unchanged; the existing slider controls both modes, with zero disabling glow and high contrast suppressing decorative effects. No flashing or pulsing.
+- Legacy selected neon palettes migrate to the override with Tranquility as the regular fallback.
+- Independent toolbar placement remains a later V0.3 milestone.

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('accent follows design unless custom, and zero preserves the theme', () {
+  test('normal accent follows design or the custom palette', () {
     final theme = ThemeData.dark();
     const defaults = IridescentAppearance();
     expect(defaults.accent, 2);
@@ -28,7 +28,95 @@ void main() {
     );
   });
 
-  testWidgets('appearance controls render in the app settings theme', (
+  test('rave is independent, opt-in, and respects zero and high contrast', () {
+    final theme = ThemeData.dark();
+    const normal = IridescentAppearance(
+      custom: true,
+      palette: 'Harmony',
+      accent: 24,
+    );
+    final unlocked = normal.copyWith(rave: true);
+    final active = unlocked.copyWith(raveActive: true);
+    expect(accentPalettes(), isNot(contains(ravePalette)));
+    expect(resolveAccent(unlocked, theme.colorScheme), calmPalettes['Harmony']);
+    expect(resolveAccent(active, theme.colorScheme), neonColors);
+    expect(
+      resolveNormalAccent(active, theme.colorScheme),
+      calmPalettes['Harmony'],
+    );
+    expect(
+      resolveAccent(active.copyWith(raveActive: false), theme.colorScheme),
+      calmPalettes['Harmony'],
+    );
+    expect(
+      resolveAccent(active.copyWith(rave: false), theme.colorScheme),
+      calmPalettes['Harmony'],
+    );
+    expect(
+      resolveAccent(
+        const IridescentAppearance(rave: true, raveActive: true),
+        theme.colorScheme,
+      ),
+      neonColors,
+    );
+    final border =
+        withIridescentAccent(theme, active, false).cardTheme.shape
+            as IridescentAccentBorder;
+    expect(border.rave, isTrue);
+    expect(border.strength, 1);
+    expect(border.scale(0.5).rave, isTrue);
+    expect(
+      withIridescentAccent(theme, active.copyWith(accent: 0), false),
+      same(theme),
+    );
+    expect(withIridescentAccent(theme, active, true), same(theme));
+  });
+
+  test(
+    'unlock, activation and normal selection persist independently',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await loadIridescentAppearance(prefs);
+      await saveIridescentAppearance(
+        const IridescentAppearance(
+          custom: true,
+          palette: 'Serenity',
+          accent: 17,
+        ),
+      );
+      await setRaveActive(true);
+      expect(iridescentAppearance.value.isRaving, isFalse);
+      await setRaveEnabled(true);
+      expect(iridescentAppearance.value.isRaving, isFalse);
+      await setRaveActive(true);
+      await loadIridescentAppearance(prefs);
+      expect(iridescentAppearance.value.isRaving, isTrue);
+      expect(iridescentAppearance.value.palette, 'Serenity');
+      expect(iridescentAppearance.value.accent, 17);
+      await setRaveActive(false);
+      expect(iridescentAppearance.value.rave, isTrue);
+      expect(iridescentAppearance.value.palette, 'Serenity');
+      await setRaveActive(true);
+      await setRaveEnabled(false);
+      await setRaveEnabled(true);
+      expect(iridescentAppearance.value.isRaving, isFalse);
+      expect(iridescentAppearance.value.palette, 'Serenity');
+    },
+  );
+
+  test('legacy neon palette migrates to the separate override', () async {
+    SharedPreferences.setMockInitialValues({
+      'dragonfly_rave': true,
+      'dragonfly_custom_accent': true,
+      'dragonfly_accent_palette': ravePalette,
+    });
+    await loadIridescentAppearance(await SharedPreferences.getInstance());
+    expect(iridescentAppearance.value.isRaving, isTrue);
+    expect(iridescentAppearance.value.palette, 'Tranquility');
+  });
+
+  testWidgets('appearance controls unlock and restore the regular palette', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -57,35 +145,33 @@ void main() {
     expect(find.byType(Slider), findsOneWidget);
     expect(find.text('Accent: 2'), findsOneWidget);
     expect(find.text('Follow Design'), findsOneWidget);
-    final picker = find.ancestor(
-      of: find.text('Accent color palette'),
-      matching: find.byType(ListTile),
+    final activate = find.byKey(const ValueKey('skateland-activate'));
+    final unlock = find.byKey(const ValueKey('skateland-unlock'));
+    final overridden = find.byKey(
+      const ValueKey('skateland-overridden-palette'),
     );
-    expect(tester.widget<ListTile>(picker.first).enabled, isFalse);
-    expect(accentPalettes(false), isNot(contains(ravePalette)));
-    await tester.tap(find.byType(DropdownButton<IridescentLogo>));
+    expect(activate, findsNothing);
+    await tester.ensureVisible(unlock);
+    await tester.tap(unlock);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Classic shape').last);
+    expect(activate, findsOneWidget);
+    expect(iridescentAppearance.value.isRaving, isFalse);
+    await tester.ensureVisible(activate);
+    await tester.tap(activate);
     await tester.pumpAndSettle();
-    expect(iridescentAppearance.value.logo, IridescentLogo.low);
-    await tester.ensureVisible(find.text('Custom Accent'));
-    await tester.tap(find.text('Custom Accent'));
+    expect(iridescentAppearance.value.isRaving, isTrue);
+    expect(overridden, findsOneWidget);
+    expect(tester.widget<ListTile>(overridden).enabled, isFalse);
+    await tester.ensureVisible(activate);
+    await tester.tap(activate);
     await tester.pumpAndSettle();
-    expect(iridescentAppearance.value.custom, isTrue);
-    expect(find.text('Tranquility'), findsOneWidget);
-    await tester.ensureVisible(find.text('Skateland Glow Skate Night Accent'));
-    await tester.tap(find.text('Skateland Glow Skate Night Accent'));
+    expect(iridescentAppearance.value.isRaving, isFalse);
+    expect(overridden, findsNothing);
+    expect(find.text('Follow Design'), findsOneWidget);
+    await tester.ensureVisible(unlock);
+    await tester.tap(unlock);
     await tester.pumpAndSettle();
-    expect(
-      accentPalettes(iridescentAppearance.value.rave),
-      contains(ravePalette),
-    );
-    await saveIridescentAppearance(
-      iridescentAppearance.value.copyWith(palette: ravePalette),
-    );
-    await setRaveEnabled(false);
-    await tester.pumpAndSettle();
-    expect(iridescentAppearance.value.palette, 'Tranquility');
+    expect(activate, findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
