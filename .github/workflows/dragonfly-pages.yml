@@ -1,0 +1,85 @@
+name: DragonFly web prototype
+
+on:
+  push:
+    branches: [dragonfly-prototype]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dragonfly-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version-file: app/pubspec.yaml
+          cache: true
+          pub-cache-path: ${{ github.workspace }}/.offline-build/web/pub-cache
+      - name: Install build tools
+        run: |
+          dart pub get -C ../tools --enforce-lockfile
+          cargo install wasm-pack --version 0.15.0 --locked
+      - name: Adapt web paths for GitHub Pages
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          base = "/DragonFly_Prototype/"
+          index = Path("web/index.html")
+          html = index.read_text()
+          assert "$FLUTTER_BASE_HREF" in html
+          index.write_text(html.replace("$FLUTTER_BASE_HREF", base))
+          # Use hash URLs so reloading a canvas works on static hosting.
+          main = Path("lib/main.dart")
+          dart = main.read_text()
+          assert "  usePathUrlStrategy();" in dart
+          main.write_text(dart.replace("  usePathUrlStrategy();\n", "").replace("import 'package:flutter_web_plugins/url_strategy.dart';\n", ""))
+          manifest = Path("web/manifest.json")
+          data = json.loads(manifest.read_text())
+          for handler in data.get("file_handlers", []):
+              handler["action"] = base + "#/" + handler["action"].lstrip("/")
+          manifest.write_text(json.dumps(data, indent=2) + "\n")
+          PY
+      - name: Compile Butterfly
+        run: |
+          dart ../tools/build_offline.dart prepare --platform web --flavor production --dart-define="flavor=stable" --dart-define="version=$(git rev-parse HEAD)"
+      - name: Compile again without network access
+        run: |
+          sudo unshare --net -- bash -euc '
+            ip link set lo up
+            exec runuser -u "$1" -- env PATH="$4" "$2" ../tools/build_offline.dart build --platform web --flutter "$3"
+          ' offline-build "$(id -un)" "$(command -v dart)" "$(command -v flutter)" "$PATH"
+      - name: Verify deployment files
+        run: |
+          test -s build/web/index.html
+          test -s build/web/flutter_bootstrap.js
+          test -s build/web/flutter_service_worker.js
+          grep -F '<base href="/DragonFly_Prototype/"' build/web/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish web prototype
+        id: deployment
+        uses: actions/deploy-pages@v4
