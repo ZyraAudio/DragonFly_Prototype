@@ -1,4 +1,4 @@
-# DragonFly V0.3.6 (unofficial prototype)
+# DragonFly V0.3.7 (unofficial prototype)
 
 A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affiliated with Iridescent Counseling. For evaluation with fictional notes only.
 
@@ -59,9 +59,14 @@ A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affi
 - The modifier sits with the zoom controls. Pointer release, cancellation and app lifecycle changes release it; an in-progress canvas stroke retains the temporary tool until that stroke finishes. Activation is guarded against stale asynchronous requests.
 - Settings persist locally; physical touch/stylus and live multi-pointer tests remain pending.
 
+### V0.3.7 - Original canvas glyphs
+
+- Original vector glyphs for common canvas tools, add and docking controls; selected state uses heavier strokes and existing theme colors. Alternate pen icons and specialized tool icons retain the original fallback. Artwork is provisional pending visual review.
+- Rendering smoke tests cover every glyph and common tool mappings.
+
 ## Remaining roadmap toward V0.99 beta
 
-- Finish V0.3: verify hold-to-use temporary tool, DragonFly-specific tool/button icon set, and additional adaptive layout refinements. Preserve toolbar reordering and existing drawing behavior.
+- Finish V0.3: verify hold-to-use temporary tool, visual review of the original glyph set, and additional adaptive layout refinements. Preserve toolbar reordering and existing drawing behavior.
 - V0.4: optional non-clinical journaling, reflection and thought-organization templates. No practice-specific clinical requirements or approval have been supplied.
 - V0.5 and subsequent stabilization: mouse, touch, stylus/Apple Pencil, Windows, Android, Apple and browser/PWA testing; storage, offline behavior, updates and export checks. Review upstream updates separately rather than merging automatically.
 - V0.6 through V0.99: evidence-driven stabilization iterations. Do not mark hardware tests complete without access to the relevant hardware or declare a beta ready merely by changing its version label.

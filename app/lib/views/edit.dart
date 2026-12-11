@@ -8,6 +8,7 @@ import 'package:butterfly/services/import.dart';
 import 'package:butterfly/visualizer/tool.dart';
 import 'package:butterfly/widgets/option_button.dart';
 import 'package:butterfly/widgets/editor_layout_menu.dart';
+import 'package:butterfly/widgets/dragonfly_tool_icon.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -134,6 +135,24 @@ class _EditToolbarState extends State<EditToolbar> {
 
   Widget _buildIcon(PhosphorIconData data, double size, [Color? color]) =>
       PhosphorIcon(data, size: size * (6 / 16), color: color);
+  Widget _buildToolIcon(
+    Tool tool,
+    PhosphorIconData? override,
+    double size, {
+    bool selected = false,
+    Color? color,
+  }) {
+    final glyph = override == null ? DragonFlyGlyph.forTool(tool) : null;
+    return glyph == null
+        ? _buildIcon(override ?? tool.icon(filled: selected), size, color)
+        : DragonFlyIcon(
+            glyph,
+            size: size * (6 / 16),
+            color: color,
+            selected: selected,
+          );
+  }
+
   Widget _buildBody(
     DocumentLoadSuccess state,
     ToolRuntimeState currentIndex,
@@ -205,8 +224,17 @@ class _EditToolbarState extends State<EditToolbar> {
                                 tempData,
                               ) ??
                               false,
-                          icon: _buildIcon(icon, size),
-                          selectedIcon: _buildIcon(iconFilled, size),
+                          icon: tempData is Tool
+                              ? _buildToolIcon(tempData, null, size)
+                              : _buildIcon(icon, size),
+                          selectedIcon: tempData is Tool
+                              ? _buildToolIcon(
+                                  tempData,
+                                  null,
+                                  size,
+                                  selected: true,
+                                )
+                              : _buildIcon(iconFilled, size),
                           onLongPressed: () =>
                               cubit.toolCubit.changeSelection(tempData),
                           onPressed: () {
@@ -310,8 +338,8 @@ class _EditToolbarState extends State<EditToolbar> {
                                       },
                                 );
                               },
-                              child: PhosphorIcon(
-                                PhosphorIconsLight.plus,
+                              child: DragonFlyIcon(
+                                DragonFlyGlyph.add,
                                 size: size * 3 / 7,
                               ),
                             ),
@@ -416,15 +444,18 @@ class _EditToolbarState extends State<EditToolbar> {
                                             : null,
                                       )
                                     : null,
-                                selectedIcon: _buildIcon(
-                                  handlerIcon ?? tool.icon(filled: true),
+                                selectedIcon: _buildToolIcon(
+                                  tool,
+                                  handlerIcon,
                                   size,
-                                  color,
+                                  selected: true,
+                                  color: color,
                                 ),
-                                icon: _buildIcon(
-                                  handlerIcon ?? tool.icon(),
+                                icon: _buildToolIcon(
+                                  tool,
+                                  handlerIcon,
                                   size,
-                                  color,
+                                  color: color,
                                 ),
                                 onPressed: () {
                                   if (_mouseState == _MouseState.multi) {

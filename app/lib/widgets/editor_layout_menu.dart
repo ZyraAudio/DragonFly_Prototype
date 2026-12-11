@@ -1,4 +1,5 @@
 import 'package:butterfly/cubits/settings.dart';
+import 'package:butterfly/widgets/dragonfly_tool_icon.dart';
 import 'package:butterfly/src/generated/i18n/app_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -136,7 +137,7 @@ class EditorLayoutMenu extends StatelessWidget {
           ],
           builder: (context, controller, child) => IconButton(
             tooltip: tooltip,
-            icon: const PhosphorIcon(PhosphorIconsLight.arrowsOutCardinal),
+            icon: const DragonFlyIcon(DragonFlyGlyph.dock, size: 19),
             iconSize: 19,
             visualDensity: VisualDensity.compact,
             onPressed: () =>

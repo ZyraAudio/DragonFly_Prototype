@@ -4,7 +4,7 @@ import 'package:butterfly/cubits/settings.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:butterfly/widgets/dragonfly_tool_icon.dart';
 
 class _ModifierKey extends GlobalObjectKey {
   const _ModifierKey(super.value);
@@ -33,15 +33,15 @@ class ScreenModifierButton extends StatelessWidget {
     final controller = context.read<EditorController>();
     final bloc = context.read<DocumentBloc>();
     final icon = switch (mode) {
-      .eraser => PhosphorIconsLight.eraser,
-      .pan => PhosphorIconsLight.hand,
-      .lasso => PhosphorIconsLight.lasso,
-      .off => PhosphorIconsLight.hand,
+      .eraser => DragonFlyGlyph.eraser,
+      .pan => DragonFlyGlyph.pan,
+      .lasso => DragonFlyGlyph.lasso,
+      .off => DragonFlyGlyph.pan,
     };
     return HoldModifierControl(
       key: ValueKey(mode),
       label: 'Hold: ${mode.getLocalizedName(context)}',
-      icon: PhosphorIcon(icon),
+      icon: DragonFlyIcon(icon),
       onHold: () =>
           controller.toolCubit.beginScreenModifier(controller, bloc, mode),
       onRelease: () =>
