@@ -63,6 +63,17 @@ class EditorLayoutMenu extends StatelessWidget {
             if (panel == .tools) ...[
               SubmenuButton(
                 menuChildren: [
+                  for (final mode in ScreenModifierMode.values)
+                    choice(
+                      mode.getLocalizedName(context),
+                      settings.screenModifierMode == mode,
+                      () => cubit.changeScreenModifier(mode),
+                    ),
+                ],
+                child: const Text('Hold-to-use modifier'),
+              ),
+              SubmenuButton(
+                menuChildren: [
                   for (final value in ToolbarSize.values)
                     choice(
                       value.getLocalizedName(context),

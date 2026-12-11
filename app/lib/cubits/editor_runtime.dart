@@ -77,7 +77,12 @@ enum HideState { visible, keyboard, touch }
 
 enum RendererState { visible, temporary, hidden }
 
-enum TemporaryState { allowClick, removeAfterClick, removeAfterRelease }
+enum TemporaryState {
+  allowClick,
+  removeAfterClick,
+  removeAfterRelease,
+  screenModifierHeld,
+}
 
 abstract interface class EditorRuntimeContext {
   SettingsCubit get settingsCubit;

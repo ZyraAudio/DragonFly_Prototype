@@ -171,6 +171,8 @@ class _ViewportInputCoordinator {
     _pointerKinds[event.pointer] = event.kind;
     cubit.inputCubit.addPointer(event.pointer);
     cubit.inputCubit.setButtons(event.buttons);
+    await cubit.toolCubit.waitForScreenModifier();
+    if (!_isCurrentInput(generation)) return;
     final handler = getHandler();
     final eventContext = getEventContext();
     final ruler = RulerHandler.getInteractiveRuler(
@@ -599,6 +601,7 @@ class _ViewportInputCoordinator {
     final context = input.context;
     final cubit = input.cubit;
     final config = context.read<SettingsCubit>().state.inputConfiguration;
+    if (cubit.toolCubit.screenModifierActive) return;
     cubit.toolCubit.resetDownHandler(input.bloc, cubit.rendererCubit);
     var mapping = config.getPointerMapping(kind, buttons);
 

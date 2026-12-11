@@ -44,6 +44,7 @@ import '../models/viewport.dart';
 import '../services/asset.dart';
 import '../api/changes.dart';
 import 'pen_only_toggle.dart';
+import 'screen_modifier_button.dart';
 import 'view.dart';
 import 'zoom.dart';
 
@@ -1142,6 +1143,7 @@ class _MainBody extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const PenOnlyToggle(),
+                Builder(builder: ScreenModifierButton.forEditor),
                 if (settings.cameraControlsVisibility !=
                     CameraControlsVisibility.hidden)
                   Flexible(
@@ -1438,10 +1440,19 @@ class _MainBody extends StatelessWidget {
           child: ZoomView(isMobile: isMobile, edgeAttached: edgeAttached),
         ),
     ];
-    return Row(
-      mainAxisAlignment: isLeft ? MainAxisAlignment.start : .end,
-      spacing: 8,
-      children: isLeft ? children.reversed.toList() : children,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: isLeft
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      children: [
+        Row(
+          mainAxisAlignment: isLeft ? MainAxisAlignment.start : .end,
+          spacing: 8,
+          children: isLeft ? children.reversed.toList() : children,
+        ),
+        Builder(builder: ScreenModifierButton.forEditor),
+      ],
     );
   }
 }

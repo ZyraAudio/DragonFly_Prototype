@@ -44,6 +44,131 @@ class ToolCubit([ToolRuntimeState? initial]) extends Cubit<ToolRuntimeState> {
   EditorController? _controller;
   Timer? _networkingDebounceTimer;
   final Map<String, Handler<Tool>> _inactiveHandlers = {};
+  int _screenModifierGeneration = 0;
+  bool _screenModifierHeld = false;
+  Future<void>? _screenModifierActivation;
+  Handler<Tool>? _screenModifierHandler;
+
+  bool get screenModifierActive =>
+      _screenModifierHandler != null &&
+      identical(state.temporaryHandler, _screenModifierHandler);
+
+  Future<void> waitForScreenModifier() async {
+    await _screenModifierActivation;
+  }
+
+  void _invalidateScreenModifier() {
+    _screenModifierGeneration++;
+    _screenModifierHeld = false;
+    _screenModifierActivation = null;
+    _screenModifierHandler = null;
+  }
+
+  void beginScreenModifier(
+    EditorController controller,
+    DocumentBloc bloc,
+    ScreenModifierMode mode,
+  ) {
+    final blocState = bloc.state;
+    if (isClosed ||
+        controller.isClosed ||
+        blocState is! DocumentLoadSuccess ||
+        controller.saveCubit.state.embedding?.editable == false ||
+        controller.saveCubit.state.absolute ||
+        controller.isEditingText ||
+        controller.inputCubit.state.pointers.isNotEmpty ||
+        state.temporaryHandler != null ||
+        _screenModifierActivation != null) {
+      return;
+    }
+    final tool = mode.resolveTool(blocState.info.tools);
+    if (tool == null) return;
+    final generation = ++_screenModifierGeneration;
+    _screenModifierHeld = true;
+    _screenModifierActivation = _activateScreenModifier(
+      controller,
+      bloc,
+      blocState,
+      tool,
+      generation,
+    );
+  }
+
+  Future<void> _activateScreenModifier(
+    EditorController controller,
+    DocumentBloc bloc,
+    DocumentLoadSuccess document,
+    Tool tool,
+    int generation,
+  ) async {
+    final handler = Handler.fromTool(tool);
+    List<Renderer> foregrounds = [];
+    var installed = false;
+    try {
+      foregrounds = await _createForegrounds(controller, document, handler);
+      final toolbar = await handler.getToolbar(bloc);
+      if (isClosed ||
+          controller.isClosed ||
+          bloc.isClosed ||
+          generation != _screenModifierGeneration ||
+          state.temporaryHandler != null ||
+          (!_screenModifierHeld &&
+              controller.inputCubit.state.pointers.isEmpty)) {
+        return;
+      }
+      _screenModifierHandler = handler;
+      setTemporaryTool(
+        handler: handler,
+        index: null,
+        foregrounds: foregrounds,
+        toolbar: toolbar,
+        cursor: handler.cursor,
+        rendererStates: handler.rendererStates,
+        temporaryState: _screenModifierHeld
+            ? TemporaryState.screenModifierHeld
+            : TemporaryState.removeAfterRelease,
+      );
+      installed = true;
+      controller.rendererCubit.setRendererStates(
+        temporaryRendererStates: handler.rendererStates,
+      );
+    } catch (error, stackTrace) {
+      talker.error('Could not activate on-screen modifier', error, stackTrace);
+    } finally {
+      if (!installed) {
+        handler.dispose(bloc);
+        for (final renderer in foregrounds) {
+          renderer.dispose();
+        }
+      }
+      if (generation == _screenModifierGeneration) {
+        _screenModifierActivation = null;
+      }
+    }
+  }
+
+  void releaseScreenModifier(
+    EditorController controller,
+    DocumentBloc bloc, {
+    bool force = false,
+  }) {
+    _screenModifierHeld = false;
+    if (isClosed || controller.isClosed || bloc.isClosed) {
+      _invalidateScreenModifier();
+      return;
+    }
+    if (!force && controller.inputCubit.state.pointers.isNotEmpty) {
+      if (screenModifierActive) {
+        setTemporaryState(TemporaryState.removeAfterRelease);
+      }
+      return;
+    }
+    final active = screenModifierActive;
+    _invalidateScreenModifier();
+    if (active) {
+      resetTemporaryHandler(bloc, true, controller.rendererCubit);
+    }
+  }
 
   void bindController(EditorController controller) {
     _controller = controller;
@@ -105,20 +230,24 @@ class ToolCubit([ToolRuntimeState? initial]) extends Cubit<ToolRuntimeState> {
     required List<Renderer> foregrounds,
     required PreferredSizeWidget? toolbar,
     required Map<String, RendererState> rendererStates,
-  }) => emit(
-    state.copyWith(
-      index: index,
-      handler: handler,
-      cursor: cursor,
-      foregrounds: foregrounds,
-      toolbar: toolbar,
-      temporaryForegrounds: null,
-      temporaryHandler: null,
-      temporaryToolbar: null,
-      temporaryCursor: null,
-      temporaryIndex: null,
-    ),
-  );
+  }) {
+    _invalidateScreenModifier();
+    emit(
+      state.copyWith(
+        index: index,
+        handler: handler,
+        cursor: cursor,
+        foregrounds: foregrounds,
+        toolbar: toolbar,
+        temporaryForegrounds: null,
+        temporaryHandler: null,
+        temporaryToolbar: null,
+        temporaryCursor: null,
+        temporaryIndex: null,
+        temporaryState: TemporaryState.allowClick,
+      ),
+    );
+  }
 
   void setTemporaryTool({
     required Handler<Tool>? handler,
@@ -250,7 +379,10 @@ class ToolCubit([ToolRuntimeState? initial]) extends Cubit<ToolRuntimeState> {
   void setTemporaryState(TemporaryState temporaryState) =>
       emit(state.copyWith(temporaryState: temporaryState));
 
-  void resetRuntime() => emit(ToolRuntimeState(handler: HandHandler()));
+  void resetRuntime() {
+    _invalidateScreenModifier();
+    emit(ToolRuntimeState(handler: HandHandler()));
+  }
 
   Future<void> resetInput(dynamic bloc, EditorInputCubit inputCubit) async {
     await state.handler.resetInput(bloc);
@@ -742,6 +874,9 @@ class ToolCubit([ToolRuntimeState? initial]) extends Cubit<ToolRuntimeState> {
       }
       return;
     }
+    if (screenModifierActive) {
+      _invalidateScreenModifier();
+    }
     state.temporaryHandler?.dispose(bloc);
     disposeTemporaryForegrounds();
     setTemporaryTool(
@@ -751,6 +886,7 @@ class ToolCubit([ToolRuntimeState? initial]) extends Cubit<ToolRuntimeState> {
       toolbar: null,
       cursor: null,
       rendererStates: null,
+      temporaryState: TemporaryState.allowClick,
     );
     rendererCubit?.setRendererStates(temporaryRendererStates: const {});
   }
@@ -1108,6 +1244,7 @@ class ToolCubit([ToolRuntimeState? initial]) extends Cubit<ToolRuntimeState> {
 
   @override
   Future<void> close() {
+    _invalidateScreenModifier();
     _networkingDebounceTimer?.cancel();
     _networkingDebounceTimer = null;
     final bloc = _controller?.activeDocumentBloc;

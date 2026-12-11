@@ -459,6 +459,32 @@ enum NavigatorPosition { left, right }
 enum EditorLayoutPanel { tools, options, zoom, properties, navigator }
 
 const editorDockPrefix = 'dragonfly.dock.';
+const screenModifierPrefix = 'dragonfly.modifier.';
+
+enum ScreenModifierMode {
+  off,
+  eraser,
+  pan,
+  lasso;
+
+  String getLocalizedName(BuildContext context) => switch (this) {
+    .off => AppLocalizations.of(context).off,
+    .eraser => AppLocalizations.of(context).eraser,
+    .pan => AppLocalizations.of(context).hand,
+    .lasso => AppLocalizations.of(context).lasso,
+  };
+
+  Tool? resolveTool(List<Tool> tools) => switch (this) {
+    .off => null,
+    .eraser => tools.whereType<EraserTool>().firstOrNull ?? EraserTool(),
+    .pan => tools.whereType<HandTool>().firstOrNull ?? HandTool(),
+    .lasso =>
+      tools.whereType<SelectTool>().firstWhereOrNull(
+            (tool) => tool.mode == SelectMode.lasso,
+          ) ??
+          SelectTool(mode: SelectMode.lasso),
+  };
+}
 
 enum EditorDockPosition {
   topLeft,
@@ -1123,6 +1149,12 @@ sealed class ButterflySettings with _$ButterflySettings, LeapSettings {
   List<String> getRemoteIdentifiers() {
     return connections.map((e) => e.identifier).toList();
   }
+
+  ScreenModifierMode get screenModifierMode =>
+      ScreenModifierMode.values.firstWhere(
+        (mode) => flags.contains('$screenModifierPrefix${mode.name}'),
+        orElse: () => ScreenModifierMode.off,
+      );
 
   EditorDockPosition? editorDockOverride(EditorLayoutPanel panel) {
     final prefix = '$editorDockPrefix${panel.name}.';
@@ -2104,11 +2136,26 @@ class SettingsCubit(SharedPreferences prefs)
     return save();
   }
 
+  Future<void> changeScreenModifier(ScreenModifierMode mode) {
+    final flags = state.flags
+        .where((flag) => !flag.startsWith(screenModifierPrefix))
+        .toList();
+    if (mode != ScreenModifierMode.off) {
+      flags.add('$screenModifierPrefix${mode.name}');
+    }
+    emit(state.copyWith(flags: flags));
+    return save();
+  }
+
   Future<void> resetFlags() {
     emit(
       state.copyWith(
         flags: state.flags
-            .where((flag) => flag.startsWith(editorDockPrefix))
+            .where(
+              (flag) =>
+                  flag.startsWith(editorDockPrefix) ||
+                  flag.startsWith(screenModifierPrefix),
+            )
             .toList(),
       ),
     );

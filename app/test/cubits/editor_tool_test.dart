@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:archive/archive.dart';
 import 'package:butterfly/bloc/document_bloc.dart';
 import 'package:butterfly/cubits/editor_controller.dart';
+import 'package:butterfly/cubits/settings.dart';
 import 'package:butterfly/cubits/transform.dart';
 import 'package:butterfly/handlers/handler.dart';
 import 'package:butterfly/models/viewport.dart';
@@ -20,7 +21,75 @@ class _RendererCubit extends Mock implements RendererCubit {}
 
 class _Assets extends Mock implements AssetService {}
 
+class _LoadedSuccess extends Mock implements DocumentLoadSuccess {}
+
+class _Bloc extends Mock implements DocumentBloc {}
+
+class _InputCubit extends Mock implements EditorInputCubit {}
+
+class _SaveCubit extends Mock implements DocumentSaveCubit {}
+
 void main() {
+  test(
+    'screen modifier preserves permanent tool and clears after stroke',
+    () async {
+      final controller = _Controller();
+      final document = _LoadedSuccess();
+      final bloc = _Bloc();
+      final input = _InputCubit();
+      final save = _SaveCubit();
+      final renderer = _RendererCubit();
+      final handler = PenHandler(PenTool());
+      final tools = ToolCubit(ToolRuntimeState(handler: handler));
+      addTearDown(tools.close);
+      when(() => controller.isClosed).thenReturn(false);
+      when(() => controller.isEditingText).thenReturn(false);
+      when(() => controller.inputCubit).thenReturn(input);
+      when(() => controller.saveCubit).thenReturn(save);
+      when(() => controller.rendererCubit).thenReturn(renderer);
+      when(() => save.state).thenReturn(const DocumentSaveState());
+      when(() => input.state).thenReturn(const EditorInputState());
+      when(() => bloc.state).thenReturn(document);
+      when(() => bloc.isClosed).thenReturn(false);
+      when(() => document.data).thenReturn(NoteData(Archive()));
+      when(() => document.info).thenReturn(DocumentInfo());
+      when(() => document.page).thenReturn(DocumentPage());
+      when(() => document.currentArea).thenReturn(null);
+
+      tools.beginScreenModifier(controller, bloc, ScreenModifierMode.pan);
+      await tools.waitForScreenModifier();
+      expect(tools.screenModifierActive, isTrue);
+      expect(tools.getHandler(), isA<HandHandler>());
+      expect(tools.getHandler(disableTemporary: true), same(handler));
+      tools.resetDownHandler(bloc, renderer);
+      tools.resetReleaseHandler(bloc, renderer);
+      expect(tools.screenModifierActive, isTrue);
+
+      when(() => input.state).thenReturn(const EditorInputState(pointers: [1]));
+      tools.releaseScreenModifier(controller, bloc);
+      expect(tools.state.temporaryState, TemporaryState.removeAfterRelease);
+      expect(tools.screenModifierActive, isTrue);
+      when(() => input.state).thenReturn(const EditorInputState());
+      tools.resetReleaseHandler(bloc, renderer);
+      expect(tools.screenModifierActive, isFalse);
+      expect(tools.getHandler(), same(handler));
+
+      tools.beginScreenModifier(controller, bloc, ScreenModifierMode.pan);
+      final activation = tools.waitForScreenModifier();
+      tools.releaseScreenModifier(controller, bloc);
+      await activation;
+      expect(tools.screenModifierActive, isFalse);
+      expect(tools.getHandler(), same(handler));
+
+      tools.beginScreenModifier(controller, bloc, ScreenModifierMode.pan);
+      await tools.waitForScreenModifier();
+      when(() => input.state).thenReturn(const EditorInputState(pointers: [2]));
+      tools.releaseScreenModifier(controller, bloc, force: true);
+      expect(tools.screenModifierActive, isFalse);
+      expect(tools.getHandler(), same(handler));
+    },
+  );
+
   for (final delayed in [false, true]) {
     testWidgets(
       '${delayed ? 'frame-delayed' : 'immediate'} pen preview advances while a canvas bake is pending',
