@@ -11,3 +11,6 @@ docs_old/
 ./snap/
 .offline-build/
 
+
+# Local design masters and prototype artwork (not distributed)
+/Design/
