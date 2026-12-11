@@ -54,6 +54,13 @@ const kFloatingEditorMenuTheme = MenuThemeData(
   ),
 );
 
+MenuThemeData floatingEditorMenuTheme(BuildContext context) {
+  final shape = Theme.of(context).cardTheme.shape;
+  return shape is IridescentAccentBorder
+      ? Theme.of(context).menuTheme
+      : kFloatingEditorMenuTheme;
+}
+
 class PadAppBar extends StatelessWidget implements PreferredSizeWidget {
   final GlobalKey viewportKey;
   final ToolbarSize size;
@@ -85,7 +92,7 @@ class PadAppBar extends StatelessWidget implements PreferredSizeWidget {
         textDirection: .ltr,
         child: floating
             ? MenuTheme(
-                data: kFloatingEditorMenuTheme,
+                data: floatingEditorMenuTheme(context),
                 child: _buildFloatingBar(context),
               )
             : windowTitleBar,
@@ -186,7 +193,7 @@ class PadAppBar extends StatelessWidget implements PreferredSizeWidget {
                   dimension: 56,
                   child: Card(
                     margin: EdgeInsets.zero,
-                    shape: _floatingTitleShape,
+                    shape: iridescentSurfaceShape(context, 20),
                     elevation: 6,
                     child: Center(child: menu),
                   ),
@@ -398,7 +405,7 @@ class _AppBarTitleState extends State<_AppBarTitle> {
                                 isFullScreen: false,
                                 anchorBuilder: (context, searchButton) => Card(
                                   margin: EdgeInsets.zero,
-                                  shape: _floatingTitleShape,
+                                  shape: iridescentSurfaceShape(context, 20),
                                   elevation: 6,
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(

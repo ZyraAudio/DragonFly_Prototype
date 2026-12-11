@@ -11,7 +11,10 @@ final _experimentsSettingsPage = SettingsLeapPage<ButterflySettings>(
     AppLocalizations.of(context).calibratedZoom,
   ],
   appBarBuilder: _butterflyAppBar,
-  onReset: (context, state) => context.read<SettingsCubit>().resetFlags(),
+  onReset: (context, state) {
+    setRaveEnabled(false);
+    context.read<SettingsCubit>().resetFlags();
+  },
   sections: {
     'flags': SettingsLeapSection(
       headerBuilder: _experimentsHeader,
@@ -62,6 +65,10 @@ final _experimentsSettingsPage = SettingsLeapPage<ButterflySettings>(
           read: (state) => state.hasFlag('edgePanAreaSwitching'),
           write: (context, value) =>
               _changeFlag(context, 'edgePanAreaSwitching', value),
+        ),
+        SettingsLeapCustomSetting(
+          displayName: (context) => 'Skateland Glow Skate Night Accent',
+          builder: (context, state) => const IridescentRaveSetting(),
         ),
       ],
     ),

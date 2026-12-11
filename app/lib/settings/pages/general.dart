@@ -51,8 +51,12 @@ final _generalSettingsPage = SettingsLeapPage<ButterflySettings>(
         SettingsLeapActionSetting(
           displayName: (context) => AppLocalizations.of(context).sourceCode,
           icon: PhosphorIconsLight.code,
-          onTap: (context) =>
-              _openUrl(Uri.https('github.com', 'ZyraAudio/DragonFly_Prototype/tree/dragonfly-prototype')),
+          onTap: (context) => _openUrl(
+            Uri.https(
+              'github.com',
+              'ZyraAudio/DragonFly_Prototype/tree/dragonfly-prototype',
+            ),
+          ),
         ),
         SettingsLeapActionSetting(
           displayName: (context) => AppLocalizations.of(context).changelog,
@@ -117,7 +121,8 @@ Widget _currentVersionSetting(BuildContext context, ButterflySettings state) {
     future: getCurrentVersion(),
     builder: (context, snapshot) {
       final currentVersion = snapshot.data ?? '?';
-      final currentVersionName = '$applicationVersionName $currentVersion';
+      final currentVersionName =
+          '$applicationVersionName (Butterfly $currentVersion)';
       return ListTile(
         title: Text(AppLocalizations.of(context).currentVersion),
         subtitle: Text(currentVersionName),

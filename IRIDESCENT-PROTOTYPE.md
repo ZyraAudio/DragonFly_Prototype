@@ -1,4 +1,4 @@
-# Iridescent V0.3 (unofficial prototype)
+# DragonFly V0.3.2 (unofficial prototype)
 
 A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affiliated with Iridescent Counseling. For evaluation with fictional notes only.
 
@@ -21,3 +21,10 @@ A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affi
 
 - Use the same Material UI controls as the rest of the application and a bounded layout for appearance controls. Add a widget regression test for rendering and choosing a logo.
 - Follow-up interface goals: independent left/right placement for the color/options bar; a configurable press-and-hold on-screen modifier (for example, temporary eraser); test shape recognition and toolbar reordering separately with mouse, touch and stylus. Existing working behavior is preserved.
+
+### V0.3.2 - Independent accents and quality repairs
+
+- Accent defaults to 2/24 and can be turned completely off. By default its colors follow the active Design palette; Custom Accent unlocks an independent palette picker with three calm presets and existing design palettes.
+- Experiments unlocks the optional Skateland Glow Skate Night palette, disabled by default. No automatic increase in intensity, animation or flashing.
+- Static gradient edge accents on cards, dialogs, menus and branded surfaces; logo halo follows the artwork instead of a circular backdrop. High contrast suppresses decoration.
+- Version label is DragonFly V0.3.2. Original Butterfly package/file version remains separate.

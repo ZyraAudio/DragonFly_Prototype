@@ -4,18 +4,23 @@ final _personalizationSettingsPage = SettingsLeapPage<ButterflySettings>(
   displayName: (context) => AppLocalizations.of(context).personalization,
   icon: PhosphorIconsLight.monitor,
   appBarBuilder: _butterflyAppBar,
-  onReset: (context, state) => _resetSettingsPage(
-    context,
-    (current, defaults) => current.copyWith(
-      theme: defaults.theme,
-      density: defaults.density,
-      design: defaults.design,
-      localeTag: defaults.localeTag,
-      platformTheme: defaults.platformTheme,
-      highContrast: defaults.highContrast,
-      nativeTitleBar: defaults.nativeTitleBar,
-    ),
-  ),
+  onReset: (context, state) {
+    saveIridescentAppearance(
+      IridescentAppearance(rave: iridescentAppearance.value.rave),
+    );
+    _resetSettingsPage(
+      context,
+      (current, defaults) => current.copyWith(
+        theme: defaults.theme,
+        density: defaults.density,
+        design: defaults.design,
+        localeTag: defaults.localeTag,
+        platformTheme: defaults.platformTheme,
+        highContrast: defaults.highContrast,
+        nativeTitleBar: defaults.nativeTitleBar,
+      ),
+    );
+  },
   sections: {
     'content': SettingsLeapSection(
       settings: [
@@ -153,6 +158,14 @@ final _personalizationSettingsPage = SettingsLeapPage<ButterflySettings>(
           read: (state) => state.nativeTitleBar,
           write: (context, value) =>
               context.read<SettingsCubit>().changeNativeTitleBar(value),
+        ),
+      ],
+    ),
+    'accent': SettingsLeapSection(
+      settings: [
+        SettingsLeapCustomSetting(
+          displayName: (context) => 'Accent',
+          builder: (context, state) => const IridescentAccentSettings(),
         ),
       ],
     ),

@@ -119,7 +119,7 @@ class _EditToolbarState extends State<EditToolbar> {
       ),
     );
     return widget.edgeAttached
-        ? MenuTheme(data: kFloatingEditorMenuTheme, child: toolbar)
+        ? MenuTheme(data: floatingEditorMenuTheme(context), child: toolbar)
         : toolbar;
   }
 

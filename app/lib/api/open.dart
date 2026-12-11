@@ -47,8 +47,13 @@ Future<bool> openReleaseNotes() {
     Uri(
       scheme: 'https',
       host: 'github.com',
-      pathSegments: ['ZyraAudio', 'DragonFly_Prototype', 'blob',
-        'dragonfly-prototype', 'IRIDESCENT-PROTOTYPE.md'],
+      pathSegments: [
+        'ZyraAudio',
+        'DragonFly_Prototype',
+        'blob',
+        'dragonfly-prototype',
+        'IRIDESCENT-PROTOTYPE.md',
+      ],
     ),
   );
 }

@@ -130,7 +130,7 @@ class SettingsPage extends StatelessWidget {
       ),
     );
 
-    if (inView) return child;
+    if (inView) return IridescentAccentFrame(child: child);
 
     return Scaffold(
       appBar: WindowTitleBar<SettingsCubit, ButterflySettings>(

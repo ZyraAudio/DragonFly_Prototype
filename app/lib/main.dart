@@ -365,62 +365,73 @@ class ButterflyApp extends StatelessWidget {
           previous.design != current.design ||
           previous.density != current.density ||
           previous.highContrast != current.highContrast,
-      builder: (context, state) => MaterialApp.router(
-        debugShowCheckedModeBanner: debugShowCheckedModeBanner,
-        locale: state.locale,
-        title: applicationName,
-        restorationScopeId: 'app',
-        routeInformationProvider: _router.routeInformationProvider,
-        routeInformationParser: _router.routeInformationParser,
-        routerDelegate: _router.routerDelegate,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          LocaleNamesLocalizationsDelegate(),
-          LeapLocalizations.delegate,
-          KeybinderLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        builder: (context, child) {
-          if (!state.nativeTitleBar) {
-            child = virtualWindowFrameBuilder(context, child);
-          }
-          return RepositoryProvider(
-            create: ButterflyFileSystem.build,
-            dispose: (fileSystem) => fileSystem.dispose(),
-            child: RepositoryProvider(
-              create: (context) =>
-                  FontService(context.read<ButterflyFileSystem>()),
+      builder: (context, state) => ValueListenableBuilder<IridescentAppearance>(
+        valueListenable: iridescentAppearance,
+        builder: (context, appearance, child) => MaterialApp.router(
+          debugShowCheckedModeBanner: debugShowCheckedModeBanner,
+          locale: state.locale,
+          title: applicationName,
+          restorationScopeId: 'app',
+          routeInformationProvider: _router.routeInformationProvider,
+          routeInformationParser: _router.routeInformationParser,
+          routerDelegate: _router.routerDelegate,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            LocaleNamesLocalizationsDelegate(),
+            LeapLocalizations.delegate,
+            KeybinderLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          builder: (context, child) {
+            if (!state.nativeTitleBar) {
+              child = virtualWindowFrameBuilder(context, child);
+            }
+            return RepositoryProvider(
+              create: ButterflyFileSystem.build,
+              dispose: (fileSystem) => fileSystem.dispose(),
               child: RepositoryProvider(
                 create: (context) =>
-                    SyncService(context, context.read<ButterflyFileSystem>()),
-                dispose: (service) => service.dispose(),
-                lazy: false,
+                    FontService(context.read<ButterflyFileSystem>()),
                 child: RepositoryProvider(
                   create: (context) =>
-                      BackupService(context.read<ButterflyFileSystem>()),
+                      SyncService(context, context.read<ButterflyFileSystem>()),
                   dispose: (service) => service.dispose(),
                   lazy: false,
-                  child: _WindowCloseGuard(child: child ?? Container()),
+                  child: RepositoryProvider(
+                    create: (context) =>
+                        BackupService(context.read<ButterflyFileSystem>()),
+                    dispose: (service) => service.dispose(),
+                    lazy: false,
+                    child: _WindowCloseGuard(child: child ?? Container()),
+                  ),
                 ),
               ),
+            );
+          },
+          supportedLocales: getLocales(),
+          themeMode: state.theme,
+          theme: withIridescentAccent(
+            getThemeData(
+              state.design,
+              false,
+              state.density.toFlutter(),
+              lightDynamic,
+              state.highContrast,
             ),
-          );
-        },
-        supportedLocales: getLocales(),
-        themeMode: state.theme,
-        theme: getThemeData(
-          state.design,
-          false,
-          state.density.toFlutter(),
-          lightDynamic,
-          state.highContrast,
-        ),
-        darkTheme: getThemeData(
-          state.design,
-          true,
-          state.density.toFlutter(),
-          darkDynamic,
-          state.highContrast,
+            appearance,
+            state.highContrast,
+          ),
+          darkTheme: withIridescentAccent(
+            getThemeData(
+              state.design,
+              true,
+              state.density.toFlutter(),
+              darkDynamic,
+              state.highContrast,
+            ),
+            appearance,
+            state.highContrast,
+          ),
         ),
       ),
     );
@@ -464,7 +475,7 @@ const shortApplicationName = 'Iridescent';
 const applicationName = 'Iridescent';
 const logoAsset = 'images/iridescent/logo.png';
 
-const applicationVersionName = 'Prototype V0.3';
+const applicationVersionName = 'DragonFly V0.3.2';
 const applicationMinorVersion = '2.6';
 
 Future<String> getCurrentVersion() async {

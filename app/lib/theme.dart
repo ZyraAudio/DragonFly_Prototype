@@ -73,7 +73,9 @@ ThemeData getThemeData(
     );
   }
   final brandSurface = dark ? const Color(0xFF14101C) : const Color(0xFFF0EBE4);
-  final brandBackground = dark ? const Color(0xFF0D0A13) : const Color(0xFFF7F3ED);
+  final brandBackground = dark
+      ? const Color(0xFF0D0A13)
+      : const Color(0xFFF7F3ED);
   final useBrandSurfaces = _isIridescent(name) && !highContrast;
   return theme.copyWith(
     scaffoldBackgroundColor: useBrandSurfaces
@@ -110,5 +112,9 @@ FlexSchemeColor getFlexThemeColor(String name, bool dark) {
 }
 
 List<String> getThemes() {
-  return ['System colors', 'Classic', ...FlexColor.schemesList.map((e) => e.name)];
+  return [
+    'System colors',
+    'Classic',
+    ...FlexColor.schemesList.map((e) => e.name),
+  ];
 }

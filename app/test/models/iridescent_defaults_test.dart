@@ -6,8 +6,15 @@ void main() {
   test('new canvas includes the reflection toolkit in order', () {
     final tools = DocumentDefaults.createTools();
     expect(tools.map((tool) => tool.name), [
-      'Pen', 'Text', 'Highlighter', 'Eraser', 'Connect',
-      'Select', 'Pan', 'Undo', 'Redo',
+      'Pen',
+      'Text',
+      'Highlighter',
+      'Eraser',
+      'Connect',
+      'Select',
+      'Pan',
+      'Undo',
+      'Redo',
     ]);
     expect(tools.map((tool) => tool.id).toSet().length, tools.length);
     expect(tools[1], isA<LabelTool>());
@@ -20,6 +27,9 @@ void main() {
     final tools = DocumentDefaults.createTools(SRGBColor.black);
     expect((tools[0] as PenTool).property.paint.previewColor, SRGBColor.white);
     expect((tools[1] as LabelTool).foreground, SRGBColor.white);
-    expect((tools[2] as PenTool).property.paint.previewColor, const SRGBColor(0x66E3C54A));
+    expect(
+      (tools[2] as PenTool).property.paint.previewColor,
+      const SRGBColor(0x66E3C54A),
+    );
   });
 }

@@ -823,14 +823,18 @@ class _ProjectPageState extends State<ProjectPage> with WidgetsBindingObserver {
                                             body: floatingEditor
                                                 ? MenuTheme(
                                                     data:
-                                                        kFloatingEditorMenuTheme,
+                                                        floatingEditorMenuTheme(
+                                                          context,
+                                                        ),
                                                     child: PopupMenuTheme(
                                                       data:
                                                           PopupMenuTheme.of(
                                                             context,
                                                           ).copyWith(
                                                             shape:
-                                                                kFloatingEditorMenuTheme
+                                                                floatingEditorMenuTheme(
+                                                                      context,
+                                                                    )
                                                                     .style!
                                                                     .shape!
                                                                     .resolve(

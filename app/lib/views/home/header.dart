@@ -113,7 +113,7 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
     final card = Material(
       color: const Color(0xFF08060D),
       elevation: 2,
-      borderRadius: const BorderRadius.all(Radius.circular(24)),
+      shape: iridescentSurfaceShape(context, 24),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: LayoutBuilder(
@@ -140,8 +140,11 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Unofficial prototype V0.3 - Based on Linwood Butterfly',
-                        style: TextStyle(color: Color(0xFFBDB3C8), fontSize: 11),
+                        '$applicationVersionName - Unofficial prototype based on Linwood Butterfly',
+                        style: TextStyle(
+                          color: Color(0xFFBDB3C8),
+                          fontSize: 11,
+                        ),
                       ),
                     ],
                   ),
@@ -158,7 +161,10 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
                 );
                 if (!context.mounted) return;
                 await openNewDocument(
-                  context, false, template: template, autoSave: false,
+                  context,
+                  false,
+                  template: template,
+                  autoSave: false,
                   remote: '',
                 );
               },
@@ -172,7 +178,11 @@ class _HeaderHomeViewState extends State<_HeaderHomeView>
               );
             }
             return Row(
-              children: [Expanded(child: branding), const SizedBox(width: 16), create],
+              children: [
+                Expanded(child: branding),
+                const SizedBox(width: 16),
+                create,
+              ],
             );
           },
         ),

@@ -50,13 +50,24 @@ class DocumentDefaults {
                 paint: ElementPaint.solid(color: SRGBColor(0x66E3C54A)),
               ),
             ),
-            EraserTool(name: 'Eraser', id: createUniqueId(), mode: EraserMode.stroke),
+            EraserTool(
+              name: 'Eraser',
+              id: createUniqueId(),
+              mode: EraserMode.stroke,
+            ),
             ShapeTool(
               name: 'Connect',
               id: createUniqueId(),
-              property: const ShapeProperty(shape: PathShape.line(), strokeWidth: 3),
+              property: const ShapeProperty(
+                shape: PathShape.line(),
+                strokeWidth: 3,
+              ),
             ),
-            SelectTool(name: 'Select', mode: SelectMode.lasso, id: createUniqueId()),
+            SelectTool(
+              name: 'Select',
+              mode: SelectMode.lasso,
+              id: createUniqueId(),
+            ),
             HandTool(name: 'Pan', id: createUniqueId()),
             UndoTool(id: createUniqueId()),
             RedoTool(id: createUniqueId()),
