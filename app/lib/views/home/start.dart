@@ -218,6 +218,32 @@ class _QuickstartHomeViewState extends State<_QuickstartHomeView> {
                 return Column(children: children);
               },
             ),
+            const SizedBox(height: 12),
+            ExpansionTile(
+              title: const Text('Reflection & planning'),
+              subtitle: const Text('Optional blank layouts'),
+              children: [
+                for (final layout in ReflectionTemplate.values)
+                  ListTile(
+                    title: Text(layout.title),
+                    subtitle: Text(layout.description),
+                    onTap: () async {
+                      final dark =
+                          Theme.of(context).brightness == Brightness.dark;
+                      final template = await layout.create(dark: dark);
+                      if (!context.mounted) return;
+                      await openNewDocument(
+                        context,
+                        false,
+                        template: template,
+                        remote: '',
+                        autoSave: false,
+                      );
+                      if (mounted) widget.onReload();
+                    },
+                  ),
+              ],
+            ),
           ],
         ),
       ),

@@ -475,7 +475,7 @@ const shortApplicationName = 'Iridescent';
 const applicationName = 'Iridescent';
 const logoAsset = 'images/iridescent/logo.png';
 
-const applicationVersionName = 'DragonFly V0.3.7';
+const applicationVersionName = 'DragonFly V0.4.0';
 const applicationMinorVersion = '2.6';
 
 Future<String> getCurrentVersion() async {
