@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum IridescentLogo { high, medium, low }
@@ -93,41 +93,49 @@ class IridescentAppearanceSettings extends StatelessWidget {
       valueListenable: iridescentAppearance,
       builder: (context, appearance, child) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
           const Center(child: IridescentEmblem(size: 112)),
-          ListTile(
-            title: const Text('Dragonfly design'),
-            trailing: DropdownButton<IridescentLogo>(
-              value: appearance.logo,
-              items: IridescentLogo.values.map((logo) => DropdownMenuItem(
-                value: logo,
-                child: Text(switch (logo) {
-                  IridescentLogo.high => 'High detail',
-                  IridescentLogo.medium => 'Medium detail',
-                  IridescentLogo.low => 'Classic shape',
-                }),
-              )).toList(),
-              onChanged: (logo) {
-                if (logo != null) {
-                  saveIridescentAppearance((logo: logo, glow: appearance.glow));
-                }
-              },
-            ),
-          ),
-          ListTile(
-            title: const Text('Logo glow'),
-            subtitle: Slider(
-              min: 0,
-              max: 24,
-              divisions: 12,
-              value: appearance.glow,
-              label: appearance.glow.round().toString(),
-              onChanged: (glow) {
-                iridescentAppearance.value = (logo: appearance.logo, glow: glow);
-              },
-              onChangeEnd: (glow) => saveIridescentAppearance(
-                (logo: iridescentAppearance.value.logo, glow: glow),
-              ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Dragonfly design'),
+                DropdownButton<IridescentLogo>(
+                  isExpanded: true,
+                  value: appearance.logo,
+                  items: IridescentLogo.values.map((logo) => DropdownMenuItem(
+                    value: logo,
+                    child: Text(switch (logo) {
+                      IridescentLogo.high => 'High detail',
+                      IridescentLogo.medium => 'Medium detail',
+                      IridescentLogo.low => 'Classic shape',
+                    }),
+                  )).toList(),
+                  onChanged: (logo) {
+                    if (logo != null) {
+                      saveIridescentAppearance((logo: logo, glow: appearance.glow));
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                Text('Logo glow: ${appearance.glow.round()}'),
+                Slider(
+                  min: 0,
+                  max: 24,
+                  divisions: 12,
+                  value: appearance.glow,
+                  label: appearance.glow.round().toString(),
+                  onChanged: (glow) {
+                    iridescentAppearance.value = (logo: appearance.logo, glow: glow);
+                  },
+                  onChangeEnd: (glow) => saveIridescentAppearance(
+                    (logo: iridescentAppearance.value.logo, glow: glow),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
