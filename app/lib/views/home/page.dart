@@ -10,6 +10,7 @@ import 'package:butterfly/settings/home.dart';
 import 'package:butterfly/views/files/card.dart';
 import 'package:butterfly/views/files/recent.dart';
 import 'package:butterfly/widgets/iridescent_brand.dart';
+import 'package:butterfly/widgets/reflection_check_in.dart';
 import 'package:butterfly_api/butterfly_api.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';

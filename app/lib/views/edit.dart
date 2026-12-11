@@ -9,6 +9,8 @@ import 'package:butterfly/visualizer/tool.dart';
 import 'package:butterfly/widgets/option_button.dart';
 import 'package:butterfly/widgets/editor_layout_menu.dart';
 import 'package:butterfly/widgets/dragonfly_tool_icon.dart';
+import 'package:butterfly/widgets/compact_tool_selector.dart';
+import 'package:butterfly/views/navigator/view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -84,6 +86,7 @@ class _EditToolbarState extends State<EditToolbar> {
             previous.toolbarSize != current.toolbarSize ||
             previous.toolbarRows != current.toolbarRows ||
             previous.toolbarPosition != current.toolbarPosition ||
+            previous.compactToolSelector != current.compactToolSelector ||
             previous.editorDockOverride(EditorLayoutPanel.tools) !=
                 current.editorDockOverride(EditorLayoutPanel.tools),
         builder: (context, settings) {
@@ -153,6 +156,123 @@ class _EditToolbarState extends State<EditToolbar> {
           );
   }
 
+  void _openAddTool(
+    BuildContext context,
+    DocumentBloc bloc,
+    EditorController cubit,
+  ) {
+    final importService = context.read<ImportService>();
+    showGeneralDialog(
+      context: context,
+      pageBuilder: (ctx, _, _) => MultiBlocProvider(
+        providers: [BlocProvider.value(value: bloc)],
+        child: MultiRepositoryProvider(
+          providers: [
+            RepositoryProvider.value(value: cubit),
+            RepositoryProvider.value(value: importService),
+          ],
+          child: const AddDialog(),
+        ),
+      ),
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      transitionDuration: const Duration(milliseconds: 200),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        // Animate the dialog from bottom to center
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 1),
+            end: .zero,
+          ).chain(CurveTween(curve: Curves.easeOutQuart)).animate(animation),
+          child: child,
+        );
+      },
+    );
+  }
+
+  bool get _canShowLayerSidebar {
+    final viewport = MediaQuery.sizeOf(context);
+    return viewport.width >= LeapBreakpoints.expanded && viewport.height >= 440;
+  }
+
+  void _toggleLayers(
+    BuildContext context,
+    DocumentBloc bloc,
+    EditorController cubit,
+    bool open,
+  ) {
+    if (_canShowLayerSidebar) {
+      cubit.viewCubit.setNavigator(enabled: !open, page: NavigatorPage.layers);
+      return;
+    }
+    cubit.viewCubit.setNavigator(page: NavigatorPage.layers);
+    showDialog<void>(
+      context: context,
+      builder: (context) => MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: bloc),
+          BlocProvider.value(value: cubit.transformCubit),
+          if (cubit.editorSessionCubit != null)
+            BlocProvider.value(value: cubit.editorSessionCubit!),
+          BlocProvider.value(value: cubit.rendererCubit),
+          BlocProvider.value(value: cubit.toolCubit),
+          BlocProvider.value(value: cubit.inputCubit),
+          BlocProvider.value(value: cubit.saveCubit),
+          BlocProvider.value(value: cubit.viewCubit),
+        ],
+        child: RepositoryProvider.value(
+          value: cubit,
+          child: const DocumentNavigator(asDialog: true),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactSelector(
+    DocumentBloc bloc,
+    EditorController cubit,
+    List<Tool> tools,
+    ToolRuntimeState runtime,
+    double size,
+  ) {
+    return CompactToolSelector(
+      tools: tools,
+      selectedIndex: runtime.index,
+      iconBuilder: (tool, selected) =>
+          _buildToolIcon(tool, null, size, selected: selected),
+      onToolSelected: (index) {
+        if (!mounted || index < 0 || index >= tools.length) return;
+        final latest = bloc.state;
+        if (latest is! DocumentLoadSuccess) return;
+        final tool = tools[index];
+        final currentTools = latest.info.tools;
+        final currentIndex = tool.id == null
+            ? currentTools.indexOf(tool)
+            : currentTools.indexWhere((candidate) => candidate.id == tool.id);
+        if (currentIndex < 0) return;
+        cubit.toolCubit.resetSelection();
+        cubit.toolCubit.changeTool(
+          cubit,
+          bloc,
+          index: currentIndex,
+          context: context,
+        );
+      },
+      onEditSelected: () {
+        if (!mounted) return;
+        final current = cubit.toolCubit.state.index;
+        final latest = bloc.state;
+        if (latest is! DocumentLoadSuccess ||
+            current == null ||
+            current < 0 ||
+            current >= latest.info.tools.length) {
+          return;
+        }
+        cubit.toolCubit.changeSelection(latest.info.tools[current], true);
+      },
+    );
+  }
+
   Widget _buildBody(
     DocumentLoadSuccess state,
     ToolRuntimeState currentIndex,
@@ -170,7 +290,9 @@ class _EditToolbarState extends State<EditToolbar> {
               isMobile: widget.isMobile,
             )
             .isCorner;
-    final rows = corner
+    final rows = settings.compactToolSelector
+        ? 1
+        : corner
         ? math.max(1, math.sqrt(tools.length + 1).ceil())
         : settings.toolbarRows;
     final fullSize = (size + 4) * rows;
@@ -240,263 +362,281 @@ class _EditToolbarState extends State<EditToolbar> {
                 ),
                 const SliverToBoxAdapter(child: VerticalDivider()),
               ],
-              SliverReorderableGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: rows,
-                  childAspectRatio: 1,
-                ),
-                //itemDragEnable: (index) => index != tools.length,
-                itemCount: tools.length + 1,
-                proxyDecorator: (child, index, animation) {
-                  return Material(color: Colors.transparent, child: child);
-                },
-                itemBuilder: (context, i) {
-                  if (tools.length <= i) {
-                    final add = Padding(
-                      key: ObjectKey('add-button'),
-                      padding: direction == .horizontal
-                          ? const EdgeInsets.only(
-                              right: 4,
-                              left: 8,
-                              top: 8,
-                              bottom: 8,
-                            )
-                          : const EdgeInsets.only(
-                              right: 8,
-                              left: 8,
-                              top: 8,
-                              bottom: 4,
-                            ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          AspectRatio(
-                            aspectRatio: 1,
-                            child: FloatingActionButton.small(
-                              tooltip: AppLocalizations.of(context).add,
-                              heroTag: null,
-                              onPressed: () {
-                                final importService = context
-                                    .read<ImportService>();
-                                showGeneralDialog(
-                                  context: context,
-                                  pageBuilder: (ctx, _, _) => MultiBlocProvider(
-                                    providers: [
-                                      BlocProvider.value(value: bloc),
-                                    ],
-                                    child: MultiRepositoryProvider(
-                                      providers: [
-                                        RepositoryProvider.value(value: cubit),
-                                        RepositoryProvider.value(
-                                          value: importService,
-                                        ),
-                                      ],
-                                      child: const AddDialog(),
-                                    ),
-                                  ),
-                                  barrierDismissible: true,
-                                  barrierLabel: MaterialLocalizations.of(
-                                    context,
-                                  ).modalBarrierDismissLabel,
-                                  transitionDuration: const Duration(
-                                    milliseconds: 200,
-                                  ),
-                                  transitionBuilder:
-                                      (
-                                        context,
-                                        animation,
-                                        secondaryAnimation,
-                                        child,
-                                      ) {
-                                        // Animate the dialog from bottom to center
-                                        return SlideTransition(
-                                          position:
-                                              Tween<Offset>(
-                                                    begin: const Offset(0, 1),
-                                                    end: .zero,
-                                                  )
-                                                  .chain(
-                                                    CurveTween(
-                                                      curve:
-                                                          Curves.easeOutQuart,
-                                                    ),
-                                                  )
-                                                  .animate(animation),
-                                          child: child,
-                                        );
-                                      },
-                                );
-                              },
-                              child: DragonFlyIcon(
-                                DragonFlyGlyph.add,
-                                size: size * 3 / 7,
-                              ),
+              if (settings.compactToolSelector)
+                SliverToBoxAdapter(
+                  child: Flex(
+                    direction: direction,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildCompactSelector(
+                        bloc,
+                        cubit,
+                        tools,
+                        currentIndex,
+                        size,
+                      ),
+                      for (final (i, tool) in tools.indexed)
+                        if (tool is UndoTool || tool is RedoTool)
+                          IconButton(
+                            tooltip: tool.getLocalizedName(context),
+                            icon: _buildToolIcon(tool, null, size),
+                            onPressed: () => cubit.toolCubit.changeTool(
+                              cubit,
+                              bloc,
+                              index: i,
+                              context: context,
                             ),
                           ),
-                        ],
+                      IconButton(
+                        tooltip: AppLocalizations.of(context).add,
+                        icon: const DragonFlyIcon(DragonFlyGlyph.add, size: 22),
+                        onPressed: () => _openAddTool(context, bloc, cubit),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                SliverReorderableGrid(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: rows,
+                    childAspectRatio: 1,
+                  ),
+                  //itemDragEnable: (index) => index != tools.length,
+                  itemCount: tools.length + 1,
+                  proxyDecorator: (child, index, animation) {
+                    return Material(color: Colors.transparent, child: child);
+                  },
+                  itemBuilder: (context, i) {
+                    if (tools.length <= i) {
+                      final add = Padding(
+                        key: ObjectKey('add-button'),
+                        padding: direction == .horizontal
+                            ? const EdgeInsets.only(
+                                right: 4,
+                                left: 8,
+                                top: 8,
+                                bottom: 8,
+                              )
+                            : const EdgeInsets.only(
+                                right: 8,
+                                left: 8,
+                                top: 8,
+                                bottom: 4,
+                              ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            AspectRatio(
+                              aspectRatio: 1,
+                              child: FloatingActionButton.small(
+                                tooltip: AppLocalizations.of(context).add,
+                                heroTag: null,
+                                onPressed: () =>
+                                    _openAddTool(context, bloc, cubit),
+                                child: DragonFlyIcon(
+                                  DragonFlyGlyph.add,
+                                  size: size * 3 / 7,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                      return add;
+                    }
+                    final selected = i == currentIndex.index;
+                    final tool = tools[i];
+                    final highlighted =
+                        currentIndex.selection?.selected.any(
+                          (element) =>
+                              (element is Tool && element.id == tool.id),
+                        ) ??
+                        false;
+                    return ReorderableGridDelayedDragStartListener(
+                      index: i,
+                      key: ObjectKey(tool.id),
+                      enabled: selected || highlighted,
+                      child: Builder(
+                        builder: (context) {
+                          return cubit.toolCubit.useHandler(
+                            bloc,
+                            i,
+                            (handler) {
+                              String tooltip = tool.name.trim();
+                              if (tooltip.isEmpty) {
+                                tooltip = tool.getLocalizedName(context);
+                              }
+                              final status = handler.getStatus(bloc);
+                              final theme = Theme.of(context);
+                              final color = switch (status) {
+                                .normal => null,
+                                .disabled => theme.disabledColor,
+                                .selected => theme.colorScheme.secondary,
+                              };
+                              var handlerIcon = handler.getIcon(bloc);
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4.0,
+                                ),
+                                child: OptionButton(
+                                  tooltip: tooltip,
+                                  onLongPressed: selected || highlighted
+                                      ? null
+                                      : () => context
+                                            .read<ToolCubit>()
+                                            .insertSelection(tool, true),
+                                  onDoubleTap: highlighted || selected
+                                      ? () => context
+                                            .read<ToolCubit>()
+                                            .insertSelection(tool, true)
+                                      : null,
+                                  onSecondaryPressed: () => context
+                                      .read<ToolCubit>()
+                                      .changeSelection(tool),
+                                  focussed: shortcuts.contains(InputMapping(i)),
+                                  selected:
+                                      selected ||
+                                      currentIndex.toggleableHandlers
+                                          .containsKey(i),
+                                  showBottom: selected || tool.isAction(),
+                                  highlighted: highlighted,
+                                  bottomIcon: selected || tool.isAction()
+                                      ? PhosphorIcon(
+                                          tool.isAction()
+                                              ? PhosphorIconsLight.playCircle
+                                              : widget.forceDockDirection
+                                              ? switch (settings
+                                                    .editorDockPosition(
+                                                      EditorLayoutPanel.tools,
+                                                      isMobile: isMobile,
+                                                    )) {
+                                                  .left =>
+                                                    PhosphorIconsLight
+                                                        .caretRight,
+                                                  .right =>
+                                                    PhosphorIconsLight
+                                                        .caretLeft,
+                                                  .bottom ||
+                                                  .bottomLeft ||
+                                                  .bottomRight =>
+                                                    PhosphorIconsLight.caretUp,
+                                                  _ =>
+                                                    PhosphorIconsLight
+                                                        .caretDown,
+                                                }
+                                              : isMobile
+                                              ? PhosphorIconsLight.caretUp
+                                              : switch (settings
+                                                    .toolbarPosition) {
+                                                  .top || .inline =>
+                                                    PhosphorIconsLight
+                                                        .caretDown,
+                                                  .bottom =>
+                                                    PhosphorIconsLight.caretUp,
+                                                  .left =>
+                                                    PhosphorIconsLight
+                                                        .caretRight,
+                                                  .right =>
+                                                    PhosphorIconsLight
+                                                        .caretLeft,
+                                                },
+                                          textDirection: tool.isAction()
+                                              ? .ltr
+                                              : null,
+                                        )
+                                      : null,
+                                  selectedIcon: _buildToolIcon(
+                                    tool,
+                                    handlerIcon,
+                                    size,
+                                    selected: true,
+                                    color: color,
+                                  ),
+                                  icon: _buildToolIcon(
+                                    tool,
+                                    handlerIcon,
+                                    size,
+                                    color: color,
+                                  ),
+                                  onPressed: () {
+                                    if (_mouseState == _MouseState.multi) {
+                                      cubit.toolCubit.insertSelection(
+                                        tool,
+                                        true,
+                                      );
+                                    } else if (!selected || temp != null) {
+                                      cubit.toolCubit.resetSelection();
+                                      cubit.toolCubit.changeTool(
+                                        cubit,
+                                        bloc,
+                                        index: i,
+                                        context: context,
+                                      );
+                                    } else {
+                                      cubit.toolCubit.changeSelection(
+                                        tool,
+                                        true,
+                                      );
+                                    }
+                                  },
+                                ),
+                              );
+                            },
+                            editable:
+                                cubit.saveCubit.state.embedding?.editable !=
+                                false,
+                          );
+                        },
                       ),
                     );
-                    return add;
-                  }
-                  final selected = i == currentIndex.index;
-                  final tool = tools[i];
-                  final highlighted =
-                      currentIndex.selection?.selected.any(
-                        (element) => (element is Tool && element.id == tool.id),
-                      ) ??
-                      false;
-                  return ReorderableGridDelayedDragStartListener(
-                    index: i,
-                    key: ObjectKey(tool.id),
-                    enabled: selected || highlighted,
-                    child: Builder(
-                      builder: (context) {
-                        return cubit.toolCubit.useHandler(
-                          bloc,
-                          i,
-                          (handler) {
-                            String tooltip = tool.name.trim();
-                            if (tooltip.isEmpty) {
-                              tooltip = tool.getLocalizedName(context);
-                            }
-                            final status = handler.getStatus(bloc);
-                            final theme = Theme.of(context);
-                            final color = switch (status) {
-                              .normal => null,
-                              .disabled => theme.disabledColor,
-                              .selected => theme.colorScheme.secondary,
-                            };
-                            var handlerIcon = handler.getIcon(bloc);
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4.0,
-                              ),
-                              child: OptionButton(
-                                tooltip: tooltip,
-                                onLongPressed: selected || highlighted
-                                    ? null
-                                    : () => context
-                                          .read<ToolCubit>()
-                                          .insertSelection(tool, true),
-                                onDoubleTap: highlighted || selected
-                                    ? () => context
-                                          .read<ToolCubit>()
-                                          .insertSelection(tool, true)
-                                    : null,
-                                onSecondaryPressed: () => context
-                                    .read<ToolCubit>()
-                                    .changeSelection(tool),
-                                focussed: shortcuts.contains(InputMapping(i)),
-                                selected:
-                                    selected ||
-                                    currentIndex.toggleableHandlers.containsKey(
-                                      i,
-                                    ),
-                                showBottom: selected || tool.isAction(),
-                                highlighted: highlighted,
-                                bottomIcon: selected || tool.isAction()
-                                    ? PhosphorIcon(
-                                        tool.isAction()
-                                            ? PhosphorIconsLight.playCircle
-                                            : widget.forceDockDirection
-                                            ? switch (settings
-                                                  .editorDockPosition(
-                                                    EditorLayoutPanel.tools,
-                                                    isMobile: isMobile,
-                                                  )) {
-                                                .left =>
-                                                  PhosphorIconsLight.caretRight,
-                                                .right =>
-                                                  PhosphorIconsLight.caretLeft,
-                                                .bottom ||
-                                                .bottomLeft ||
-                                                .bottomRight =>
-                                                  PhosphorIconsLight.caretUp,
-                                                _ =>
-                                                  PhosphorIconsLight.caretDown,
-                                              }
-                                            : isMobile
-                                            ? PhosphorIconsLight.caretUp
-                                            : switch (settings
-                                                  .toolbarPosition) {
-                                                .top || .inline =>
-                                                  PhosphorIconsLight.caretDown,
-                                                .bottom =>
-                                                  PhosphorIconsLight.caretUp,
-                                                .left =>
-                                                  PhosphorIconsLight.caretRight,
-                                                .right =>
-                                                  PhosphorIconsLight.caretLeft,
-                                              },
-                                        textDirection: tool.isAction()
-                                            ? .ltr
-                                            : null,
-                                      )
-                                    : null,
-                                selectedIcon: _buildToolIcon(
-                                  tool,
-                                  handlerIcon,
-                                  size,
-                                  selected: true,
-                                  color: color,
-                                ),
-                                icon: _buildToolIcon(
-                                  tool,
-                                  handlerIcon,
-                                  size,
-                                  color: color,
-                                ),
-                                onPressed: () {
-                                  if (_mouseState == _MouseState.multi) {
-                                    cubit.toolCubit.insertSelection(tool, true);
-                                  } else if (!selected || temp != null) {
-                                    cubit.toolCubit.resetSelection();
-                                    cubit.toolCubit.changeTool(
-                                      cubit,
-                                      bloc,
-                                      index: i,
-                                      context: context,
-                                    );
-                                  } else {
-                                    cubit.toolCubit.changeSelection(tool, true);
-                                  }
-                                },
-                              ),
-                            );
-                          },
-                          editable:
-                              cubit.saveCubit.state.embedding?.editable !=
-                              false,
-                        );
-                      },
-                    ),
-                  );
-                },
-                onReorder: (oldIndex, newIndex) {
-                  if (oldIndex == newIndex) {
-                    context.read<ToolCubit>().insertSelection(
-                      tools[newIndex],
-                      true,
-                    );
-                    return;
-                  }
-                  final id = tools[oldIndex].id;
-                  if (id == null) return;
-                  final delete = newIndex >= tools.length;
-                  if (delete) {
-                    bloc.add(ToolsRemoved([id]));
-                    return;
-                  }
-                  if (oldIndex < newIndex) {
-                    newIndex++;
-                  }
-                  bloc.add(ToolReordered(id, newIndex));
-                },
-              ),
+                  },
+                  onReorder: (oldIndex, newIndex) {
+                    if (oldIndex == newIndex) {
+                      context.read<ToolCubit>().insertSelection(
+                        tools[newIndex],
+                        true,
+                      );
+                      return;
+                    }
+                    final id = tools[oldIndex].id;
+                    if (id == null) return;
+                    final delete = newIndex >= tools.length;
+                    if (delete) {
+                      bloc.add(ToolsRemoved([id]));
+                      return;
+                    }
+                    if (oldIndex < newIndex) {
+                      newIndex++;
+                    }
+                    bloc.add(ToolReordered(id, newIndex));
+                  },
+                ),
               SliverToBoxAdapter(
                 child: BlocBuilder<WindowCubit, WindowState>(
                   builder: (context, windowState) {
                     final children = [
+                      BlocBuilder<EditorViewCubit, EditorViewState>(
+                        buildWhen: (previous, current) =>
+                            previous.navigatorEnabled !=
+                                current.navigatorEnabled ||
+                            previous.navigatorPage != current.navigatorPage,
+                        builder: (context, viewState) {
+                          final open =
+                              _canShowLayerSidebar &&
+                              viewState.navigatorEnabled &&
+                              viewState.navigatorPage == NavigatorPage.layers;
+                          return IconButton(
+                            tooltip: AppLocalizations.of(context).layers,
+                            isSelected: open,
+                            icon: const PhosphorIcon(PhosphorIconsLight.stack),
+                            selectedIcon: const PhosphorIcon(
+                              PhosphorIconsFill.stack,
+                            ),
+                            onPressed: () =>
+                                _toggleLayers(context, bloc, cubit, open),
+                          );
+                        },
+                      ),
                       IconButton(
                         icon: const PhosphorIcon(PhosphorIconsLight.wrench),
                         tooltip: AppLocalizations.of(context).document,

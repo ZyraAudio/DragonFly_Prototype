@@ -460,6 +460,7 @@ enum EditorLayoutPanel { tools, options, zoom, properties, navigator }
 
 const editorDockPrefix = 'dragonfly.dock.';
 const screenModifierPrefix = 'dragonfly.modifier.';
+const compactToolSelectorFlag = 'dragonfly.workspace.compact-tools';
 
 enum ScreenModifierMode {
   off,
@@ -1149,6 +1150,8 @@ sealed class ButterflySettings with _$ButterflySettings, LeapSettings {
   List<String> getRemoteIdentifiers() {
     return connections.map((e) => e.identifier).toList();
   }
+
+  bool get compactToolSelector => flags.contains(compactToolSelectorFlag);
 
   ScreenModifierMode get screenModifierMode =>
       ScreenModifierMode.values.firstWhere(
@@ -2136,6 +2139,51 @@ class SettingsCubit(SharedPreferences prefs)
     return save();
   }
 
+  Future<void> changeCompactToolSelector(bool enabled) {
+    final flags = state.flags
+        .where((flag) => flag != compactToolSelectorFlag)
+        .toList();
+    if (enabled) flags.add(compactToolSelectorFlag);
+    emit(state.copyWith(flags: flags));
+    return save();
+  }
+
+  /// Explicitly selected workspace preset. Does not modify document tools.
+  Future<void> applyDrawingWorkspace() {
+    const positions = {
+      EditorLayoutPanel.tools: EditorDockPosition.top,
+      EditorLayoutPanel.options: EditorDockPosition.left,
+      EditorLayoutPanel.zoom: EditorDockPosition.bottomLeft,
+      EditorLayoutPanel.properties: EditorDockPosition.bottomRight,
+      EditorLayoutPanel.navigator: EditorDockPosition.right,
+    };
+    final flags = state.flags
+        .where(
+          (flag) =>
+              !flag.startsWith(editorDockPrefix) &&
+              flag != compactToolSelectorFlag,
+        )
+        .toList();
+    for (final entry in positions.entries) {
+      flags.add('$editorDockPrefix${entry.key.name}.${entry.value.name}');
+    }
+    flags.add(compactToolSelectorFlag);
+    emit(state.copyWith(flags: flags));
+    return save();
+  }
+
+  Future<void> restoreOriginalWorkspace() {
+    final flags = state.flags
+        .where(
+          (flag) =>
+              !flag.startsWith(editorDockPrefix) &&
+              flag != compactToolSelectorFlag,
+        )
+        .toList();
+    emit(state.copyWith(flags: flags));
+    return save();
+  }
+
   Future<void> changeScreenModifier(ScreenModifierMode mode) {
     final flags = state.flags
         .where((flag) => !flag.startsWith(screenModifierPrefix))
@@ -2154,7 +2202,8 @@ class SettingsCubit(SharedPreferences prefs)
             .where(
               (flag) =>
                   flag.startsWith(editorDockPrefix) ||
-                  flag.startsWith(screenModifierPrefix),
+                  flag.startsWith(screenModifierPrefix) ||
+                  flag == compactToolSelectorFlag,
             )
             .toList(),
       ),

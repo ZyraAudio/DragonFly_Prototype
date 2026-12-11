@@ -1,4 +1,4 @@
-# DragonFly V0.4.1 (unofficial prototype)
+# DragonFly V0.6 (unofficial prototype)
 
 A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affiliated with Iridescent Counseling. For evaluation with fictional notes only.
 
@@ -73,6 +73,16 @@ A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affi
 ### V0.4.1 - Analyzer correction
 
 - Remove redundant type tests and unreachable fallback branches from temporary-tool icon selection, as identified in the V0.3.7 quality workflow. Keep all functional changes and tests.
+
+### V0.6 - Drawing workspace and optional reflection tools
+
+- Opt-in Drawing workspace preset (main toolbar menu): compact tool selector at the top, options/colors at left, navigator/layers at right, zoom at bottom left and properties at bottom right. The compact selector uses existing note tools, retains direct undo/redo and Add controls, and includes Edit selected tool. Switch compact mode off to restore the full reorderable toolbar. Restore original workspace removes dock overrides and compact mode, preserving unrelated preferences. The preset replaces existing custom dock positions only when selected.
+- Direct Layers shortcut toggles the existing navigator on large screens and opens the existing layer dialog on smaller screens. No new layer storage model or proprietary note format.
+- Reflection and planning now offers six editable layouts. Daily check-in has optional feeling, energy and activity descriptors, without scoring or submission; choices are inserted as editable text in a new local-target canvas without autosave. Small steps and Conversation notes provide blank prompts for goals, support and conversation preparation.
+- Improve all reflection layouts with clear section outlines, initial canvas margins and separate outline, heading and writing layers. The original V0.4.1 Daily journal opened in the browser, but its upper-left heading overlapped the editor chrome.
+- Interaction inspiration: [Procreate interface](https://help.procreate.com/procreate/handbook/interface-gestures/interface), [QuickMenu](https://help.procreate.com/procreate/handbook/interface-gestures/quickmenu), [Daylio](https://daylio.net/), [Finch self-care](https://help.finchcare.com/hc/en-us/articles/42149821015693-New-User-Guide). No copied artwork or proprietary implementation.
+- Optional descriptors and layouts are general-purpose, not assessments, diagnosis, treatment, or clinician reporting. Prototype evaluation uses fictional entries only; privacy, storage and practice review are outstanding.
+- Regression tests cover workspace settings persistence and restoration, compact menu selection, optional check-in choices/cancel/blank behavior, and serialization of all six light/dark layouts. Actual test and deployment results are tracked in GitHub Actions.
 
 ## Remaining roadmap toward V0.99 beta
 

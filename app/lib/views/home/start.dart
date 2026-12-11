@@ -221,8 +221,14 @@ class _QuickstartHomeViewState extends State<_QuickstartHomeView> {
             const SizedBox(height: 12),
             ExpansionTile(
               title: const Text('Reflection & planning'),
-              subtitle: const Text('Optional blank layouts'),
+              subtitle: const Text('Optional layouts and check-ins'),
               children: [
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                    'For fictional entries only during prototype evaluation.',
+                  ),
+                ),
                 for (final layout in ReflectionTemplate.values)
                   ListTile(
                     title: Text(layout.title),
@@ -230,7 +236,21 @@ class _QuickstartHomeViewState extends State<_QuickstartHomeView> {
                     onTap: () async {
                       final dark =
                           Theme.of(context).brightness == Brightness.dark;
-                      final template = await layout.create(dark: dark);
+                      final Map<String, String> entries;
+                      if (layout == ReflectionTemplate.dailyCheckIn) {
+                        final result = await showDialog<Map<String, String>>(
+                          context: context,
+                          builder: (_) => const ReflectionCheckInDialog(),
+                        );
+                        if (result == null || !context.mounted) return;
+                        entries = result;
+                      } else {
+                        entries = const {};
+                      }
+                      final template = await layout.create(
+                        dark: dark,
+                        initialEntries: entries,
+                      );
                       if (!context.mounted) return;
                       await openNewDocument(
                         context,

@@ -9,6 +9,45 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test(
+    'drawing workspace sets dock positions and preserves preferences',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final cubit = SettingsCubit(prefs);
+      addTearDown(cubit.close);
+      await cubit.changeScreenModifier(ScreenModifierMode.eraser);
+      await cubit.applyDrawingWorkspace();
+      final settings = ButterflySettings.fromPrefs(prefs);
+      expect(
+        settings.editorDockOverride(EditorLayoutPanel.navigator),
+        EditorDockPosition.right,
+      );
+      expect(
+        settings.editorDockOverride(EditorLayoutPanel.options),
+        EditorDockPosition.left,
+      );
+      expect(
+        settings.editorDockOverride(EditorLayoutPanel.tools),
+        EditorDockPosition.top,
+      );
+      expect(settings.compactToolSelector, isTrue);
+      expect(settings.screenModifierMode, ScreenModifierMode.eraser);
+      await cubit.resetFlags();
+      expect(cubit.state.compactToolSelector, isTrue);
+      await cubit.changeCompactToolSelector(false);
+      expect(ButterflySettings.fromPrefs(prefs).compactToolSelector, isFalse);
+      expect(
+        cubit.state.editorDockOverride(EditorLayoutPanel.navigator),
+        EditorDockPosition.right,
+      );
+      await cubit.restoreOriginalWorkspace();
+      expect(cubit.state.usesEditorDocking, isFalse);
+      expect(cubit.state.compactToolSelector, isFalse);
+      expect(cubit.state.screenModifierMode, ScreenModifierMode.eraser);
+    },
+  );
+
+  test(
     'each panel saves all eight positions without changing the others',
     () async {
       SharedPreferences.setMockInitialValues({});

@@ -62,6 +62,21 @@ class EditorLayoutMenu extends StatelessWidget {
           menuChildren: [
             ...positions,
             if (panel == .tools) ...[
+              MenuItemButton(
+                onPressed: cubit.applyDrawingWorkspace,
+                child: const Text('Drawing workspace preset'),
+              ),
+              if (settings.usesEditorDocking || settings.compactToolSelector)
+                MenuItemButton(
+                  onPressed: cubit.restoreOriginalWorkspace,
+                  child: const Text('Restore original workspace'),
+                ),
+              CheckboxMenuButton(
+                value: settings.compactToolSelector,
+                onChanged: (value) =>
+                    cubit.changeCompactToolSelector(value ?? false),
+                child: const Text('Compact tool selector'),
+              ),
               SubmenuButton(
                 menuChildren: [
                   for (final mode in ScreenModifierMode.values)
