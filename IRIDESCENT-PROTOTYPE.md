@@ -1,4 +1,4 @@
-# DragonFly V0.4.0 (unofficial prototype)
+# DragonFly V0.4.1 (unofficial prototype)
 
 A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affiliated with Iridescent Counseling. For evaluation with fictional notes only.
 
@@ -69,6 +69,10 @@ A ZyraAudio prototype based on Linwood Butterfly v2.6.3. Not endorsed by or affi
 - Optional, collapsed home-screen section with Daily journal, Thought map, and Weekly reflection layouts. Each starts with four editable labeled areas, theme-matching backgrounds and the standard drawing tools.
 - Opens a new local-target canvas without automatic remote saving. Existing notes, favorites, file format and template menus are unchanged. Layouts are general-purpose, not clinical assessments or treatment recommendations.
 - Tests create and serialize a fictional document from each template in light and dark modes.
+
+### V0.4.1 - Analyzer correction
+
+- Remove redundant type tests and unreachable fallback branches from temporary-tool icon selection, as identified in the V0.3.7 quality workflow. Keep all functional changes and tests.
 
 ## Remaining roadmap toward V0.99 beta
 

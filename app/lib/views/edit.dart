@@ -179,17 +179,10 @@ class _EditToolbarState extends State<EditToolbar> {
     final isMobile = widget.isMobile;
     final temp = currentIndex.temporaryHandler;
     final tempData = temp?.data;
-    PhosphorIconData icon = PhosphorIconsLight.cube;
-    PhosphorIconData iconFilled = PhosphorIconsFill.cube;
-    var tooltip = tempData?.name.trim();
-    if (tooltip?.isEmpty ?? false) {
-      if (tempData is Tool) {
-        tooltip = tempData.getLocalizedName(context);
-        icon = tempData.icon();
-        iconFilled = tempData.icon(filled: true);
-      }
+    var tooltip = tempData?.name.trim() ?? '';
+    if (tooltip.isEmpty && tempData != null) {
+      tooltip = tempData.getLocalizedName(context);
     }
-    tooltip ??= '';
     return SizedBox(
       height: direction == .horizontal ? fullSize : null,
       width: direction == .horizontal ? null : fullSize,
@@ -224,17 +217,13 @@ class _EditToolbarState extends State<EditToolbar> {
                                 tempData,
                               ) ??
                               false,
-                          icon: tempData is Tool
-                              ? _buildToolIcon(tempData, null, size)
-                              : _buildIcon(icon, size),
-                          selectedIcon: tempData is Tool
-                              ? _buildToolIcon(
-                                  tempData,
-                                  null,
-                                  size,
-                                  selected: true,
-                                )
-                              : _buildIcon(iconFilled, size),
+                          icon: _buildToolIcon(tempData, null, size),
+                          selectedIcon: _buildToolIcon(
+                            tempData,
+                            null,
+                            size,
+                            selected: true,
+                          ),
                           onLongPressed: () =>
                               cubit.toolCubit.changeSelection(tempData),
                           onPressed: () {
