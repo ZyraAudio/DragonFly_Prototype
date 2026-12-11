@@ -1,11 +1,12 @@
 import 'package:butterfly/models/defaults.dart';
 import 'package:butterfly_api/butterfly_api.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_leap/material_leap.dart';
 
 void main() {
   test('new canvas includes the reflection toolkit in order', () {
     final tools = DocumentDefaults.createTools();
-    expect(tools.map((tool) => tool.name), [
+    expect(tools.take(7).map((tool) => tool.name), [
       'Pen',
       'Text',
       'Highlighter',
@@ -13,9 +14,10 @@ void main() {
       'Connect',
       'Select',
       'Pan',
-      'Undo',
-      'Redo',
     ]);
+    expect(tools.length, 9);
+    expect(tools[7], isA<UndoTool>());
+    expect(tools[8], isA<RedoTool>());
     expect(tools.map((tool) => tool.id).toSet().length, tools.length);
     expect(tools[1], isA<LabelTool>());
     expect((tools[2] as PenTool).property.strokeWidth, 22);
